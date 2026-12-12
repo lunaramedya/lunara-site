@@ -1,48 +1,33 @@
-// Admin paneli için küçük istemci. Oturum belirteci tarayıcıda tutulur; sunucu her istekte doğrular.
-const KEY = 'lunara_admin_token';
+// Admin paneli için küçük istemci. Oturum, tarayıcının sayfa betiklerinin okuyamadığı bir çerezde
+// (HttpOnly) tutulur; sunucu her istekte doğrular.
+const OLD_KEY = 'lunara_admin_token';
 
 export class AuthError extends Error {}
 
-export function getToken() {
-  try {
-    return window.localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setToken(token: string | null) {
-  try {
-    if (token) window.localStorage.setItem(KEY, token);
-    else window.localStorage.removeItem(KEY);
-  } catch {
-    /* gizli sekme */
-  }
+// Eski sürümün tarayıcıda bıraktığı belirteci temizle.
+try {
+  window.localStorage.removeItem(OLD_KEY);
+} catch {
+  /* gizli sekme */
 }
 
 export async function login(password: string) {
   const res = await fetch('/api/admin/login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw new Error(data.message ?? 'Giriş başarısız.');
-  setToken(data.token);
-  return data as { token: string; expiresAt: string };
+  return data as { expiresAt: string };
 }
 
 export async function logout() {
-  const token = getToken();
-  setToken(null);
-  if (token) {
-    await fetch('/api/admin/login', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
-  }
+  await fetch('/api/admin/login', { method: 'DELETE', credentials: 'same-origin' }).catch(() => undefined);
 }
 
 async function call<T>(method: 'GET' | 'POST', action: string, payload?: Record<string, unknown>): Promise<T> {
-  const token = getToken();
-  if (!token) throw new AuthError('Giriş gerekli');
   let url = `/api/admin/hunter?action=${encodeURIComponent(action)}`;
   if (method === 'GET' && payload) {
     for (const [k, v] of Object.entries(payload)) {
@@ -51,16 +36,27 @@ async function call<T>(method: 'GET' | 'POST', action: string, payload?: Record<
   }
   const res = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+    credentials: 'same-origin',
+    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
     body: method === 'POST' ? JSON.stringify(payload ?? {}) : undefined,
   });
   const data = await res.json().catch(() => ({ ok: false, message: 'Sunucudan yanıt okunamadı.' }));
   if (res.status === 401) {
-    setToken(null);
     throw new AuthError(data.message ?? 'Oturum süresi doldu');
   }
   if (!res.ok || !data.ok) throw new Error(data.message ?? 'İşlem başarısız.');
   return data as T;
+}
+
+/** Güvenli bağlantı: yalnızca http(s) adreslerini bağlantı yapar, diğerlerinde undefined döner. */
+export function safeHref(value: string | null | undefined) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export const api = {

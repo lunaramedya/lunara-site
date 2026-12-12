@@ -1,8 +1,8 @@
 // Müşteri bulma paneli için tek uç nokta (Vercel Hobby planındaki fonksiyon sınırı nedeniyle).
 // Tüm işlemler admin oturumu ister.
-import { getBearerToken, requireAdmin } from '../../server/admin-auth.js';
+import { getSessionToken, isSameOriginRequest, requireAdmin } from '../../server/admin-auth.js';
 import { runQuery as dbQuery } from '../../server/db.js';
-import { getQuery, readBody, type ApiRequest, type ApiResponse } from '../../server/http.js';
+import { getHeader, getQuery, readBody, type ApiRequest, type ApiResponse } from '../../server/http.js';
 import { actions, prepare } from '../../server/hunter/service.js';
 
 const GET_ACTIONS = new Set(['status', 'list', 'get', 'dashboard', 'suppressionList', 'searches', 'exportCsv', 'inbox']);
@@ -40,10 +40,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  const isAdmin = await requireAdmin(process.env, getBearerToken(req.headers));
+  const isAdmin = await requireAdmin(process.env, getSessionToken(req.headers));
   if (!isAdmin) {
     res.status(401).json({ ok: false, message: 'Oturum süresi doldu, tekrar giriş yapın.' });
     return;
+  }
+
+  if (req.method === 'POST') {
+    // Başka bir sitenin, açık oturumu kullanarak işlem tetiklemesini engelle (CSRF).
+    const contentType = String(getHeader(req, 'content-type') ?? '').toLowerCase();
+    if (!isSameOriginRequest(req.headers) || !contentType.includes('application/json')) {
+      res.status(403).json({ ok: false, message: 'Bu istek yalnızca panelden yapılabilir.' });
+      return;
+    }
   }
 
   const query = getQuery(req);
@@ -70,7 +79,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     res.status(400).json({ ok: false, message: 'Bilinmeyen işlem.' });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'İşlem başarısız.';
+    // Kendi yazdığımız hata mesajları (düz Error) panelde gösterilir. Veritabanı, ağ ve JSON
+    // hataları ise iç ayrıntı sızdırmasın diye genel bir mesajla döner; ayrıntı sunucu loguna yazılır.
+    const isOwnMessage = error instanceof Error && error.constructor === Error && error.message !== 'DATABASE_URL_MISSING';
+    if (!isOwnMessage) {
+      console.error(`hunter ${action} başarısız`, error);
+      const message = error instanceof SyntaxError ? 'İstek okunamadı.' : 'İşlem sırasında sunucuda bir hata oluştu. Biraz sonra tekrar deneyin.';
+      res.status(error instanceof SyntaxError ? 400 : 500).json({ ok: false, message });
+      return;
+    }
+    const message = error.message;
     res.status(message.includes('sınırına') ? 429 : 400).json({ ok: false, message });
   }
 }

@@ -36,6 +36,16 @@ const FAMILY_DEFAULTS: Record<DemoFamily, { primary: string; accent: string; ser
   magaza: { primary: '#1f2b24', accent: '#c9a96e', services: ['Yeni gelenler', 'Çok satanlar', 'Hediye', 'Online sipariş'], verb: 'Bize ulaşın' },
 };
 
+function httpUrl(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function guessFamily(category: string | null, types: string[] = []): DemoFamily {
   const text = `${category ?? ''} ${types.join(' ')}`.toLowerCase();
   if (/(restaurant|cafe|coffee|bakery|bar|food|meal|restoran|kafe|pastane|fırın|lokanta|kebap|pizza|burger|dessert|tatlı)/.test(text)) return 'yeme_icme';
@@ -88,12 +98,15 @@ export function renderDemoHtml(input: {
   const wa = waNumber(b.phone);
   const tel = b.phone ? b.phone.replace(/[^\d+]/g, '') : null;
   const photoUrl = (i: number, w = 1200) => `/d/${encodeURIComponent(token)}/foto/${i}?w=${w}`;
+  // Veritabanından gelen adresler yalnızca http(s) ise bağlantı olur (javascript: gibi şemalar engellenir).
+  const mapsHref = httpUrl(b.googleMapsUri);
+  const agencyHref = httpUrl(agency.website) ?? 'https://www.lunaramedya.com';
   const ctaHref =
     config.cta === 'whatsapp' && wa
       ? `https://wa.me/${wa}`
       : config.cta === 'ara' && tel
         ? `tel:${tel}`
-        : b.googleMapsUri ?? '#iletisim';
+        : mapsHref ?? '#iletisim';
   const ctaLabel = config.cta === 'whatsapp' && wa ? 'WhatsApp’tan yazın' : config.cta === 'ara' && tel ? 'Hemen arayın' : 'Yol tarifi alın';
   const hero = photos[0] ? `url('${photoUrl(0, 1600)}')` : `linear-gradient(135deg, ${primary}, #111)`;
   const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
@@ -180,10 +193,10 @@ ${b.instagram ? `<p><b>Instagram</b><br><a href="https://instagram.com/${e(b.ins
 ${details?.hours?.length ? `<p><b>Çalışma saatleri</b></p><ul class="hours">${details.hours.map((h) => { const [d, ...rest] = h.split(': '); return `<li><span>${e(d)}</span><span>${e(rest.join(': '))}</span></li>`; }).join('')}</ul>` : ''}
 <p style="margin-top:20px"><a class="btn" href="${e(ctaHref)}" ${ctaHref.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${e(ctaLabel)}</a></p>
 </div><div><iframe class="map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Harita" src="https://maps.google.com/maps?q=${mapQuery}&z=16&output=embed"></iframe>
-${b.googleMapsUri ? `<p><a href="${e(b.googleMapsUri)}" target="_blank" rel="noopener">Google Haritalar’da aç</a></p>` : ''}</div></div></div></section>
+${mapsHref ? `<p><a href="${e(mapsHref)}" target="_blank" rel="noopener">Google Haritalar’da aç</a></p>` : ''}</div></div></div></section>
 <section id="lunara"><div class="wrap"><div class="lunara"><div><b style="font-size:20px">Bu tasarım ${e(b.name)} için hazırlandı.</b><br><span style="opacity:.8">Renkleri, yazıları ve fotoğrafları birlikte değiştirip birkaç gün içinde yayına alabiliriz.</span></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn alt" href="https://wa.me/${e(waNumber(agency.phone) ?? '')}?text=${encodeURIComponent(`Merhaba, ${b.name} için hazırladığınız taslağı gördüm.`)}" target="_blank" rel="noopener">WhatsApp’tan yazın</a><a class="btn alt" href="${e(agency.website)}" target="_blank" rel="noopener">${e(agency.brandName)}</a></div></div></div></section>
-<footer><div class="wrap">© ${new Date().getFullYear()} ${e(b.name)} · Tasarım önizlemesi: <a href="${e(agency.website)}" target="_blank" rel="noopener">${e(agency.brandName)}</a>. İşletme bilgileri, fotoğraflar ve yorumlar Google Haritalar’dan alınmıştır.</div></footer>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn alt" href="https://wa.me/${e(waNumber(agency.phone) ?? '')}?text=${encodeURIComponent(`Merhaba, ${b.name} için hazırladığınız taslağı gördüm.`)}" target="_blank" rel="noopener">WhatsApp’tan yazın</a><a class="btn alt" href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a></div></div></div></section>
+<footer><div class="wrap">© ${new Date().getFullYear()} ${e(b.name)} · Tasarım önizlemesi: <a href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a>. İşletme bilgileri, fotoğraflar ve yorumlar Google Haritalar’dan alınmıştır.</div></footer>
 ${wa ? `<a class="btn float" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>` : ''}
 </body></html>`;
 }

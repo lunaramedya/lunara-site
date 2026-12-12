@@ -47,7 +47,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         res.status(404).end();
         return;
       }
-      const { type, buffer } = await fetchPlacePhoto(process.env, ref.name, Number(q.get('w') ?? 1200));
+      // Genişlik sabit basamaklara yuvarlanır; böylece her farklı "w" değeri yeni bir ücretli Google isteği doğurmaz.
+      const requested = Number(q.get('w') ?? 1200);
+      const width = [400, 800, 1200, 1600].find((step) => step >= (Number.isFinite(requested) ? requested : 1200)) ?? 1600;
+      const { type, buffer } = await fetchPlacePhoto(process.env, ref.name, width);
       res.setHeader('Content-Type', type);
       res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
       res.setHeader('X-Robots-Tag', 'noindex');

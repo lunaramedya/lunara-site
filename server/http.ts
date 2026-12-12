@@ -56,8 +56,12 @@ export function getHeader(req: ApiRequest, name: string) {
 }
 
 export function clientIp(req: ApiRequest) {
+  // Vercel, gerçek istemci adresini x-real-ip / x-vercel-forwarded-for ile verir; bunlar istemci tarafından
+  // değiştirilemez. x-forwarded-for'un ilk değeri istemci tarafından uydurulabildiği için en son çare.
+  const direct = getHeader(req, 'x-real-ip') ?? getHeader(req, 'x-vercel-forwarded-for');
+  if (direct) return direct.split(',')[0]?.trim() || null;
   const forwarded = getHeader(req, 'x-forwarded-for');
-  return forwarded ? forwarded.split(',')[0]?.trim() ?? null : null;
+  return forwarded ? forwarded.split(',').pop()?.trim() ?? null : null;
 }
 
 export function sendHtml(res: ApiResponse, status: number, html: string, extraHeaders: Record<string, string> = {}) {

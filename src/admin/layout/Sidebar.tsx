@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { ALL_TOOLS, PINNED, TOOL_GROUPS, toolHref, type Tool, type ToolGroup } from '../nav';
+import { starfield } from '../ui';
 
 type Props = {
   activeKey: string | null;
@@ -219,7 +220,7 @@ export function Sidebar({ activeKey, collapsed, onToggleCollapsed, onSelect, onL
         className="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[var(--color-border)] bg-[linear-gradient(180deg,#0a0d2c,#05071d)] transition-[width] duration-200 lg:flex"
         style={{ width }}
       >
-        <div className="stars pointer-events-none absolute inset-0 opacity-25" />
+        <div className="pointer-events-none absolute inset-0 opacity-25" style={starfield} />
         <div className={cn('relative flex items-center gap-2 px-4 pt-5 pb-4', collapsed ? 'flex-col' : 'justify-between')}>
           <Brand collapsed={collapsed} />
           <button

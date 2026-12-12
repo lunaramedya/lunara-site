@@ -1,11 +1,13 @@
 import crypto from 'crypto';
-import { createAdminSession, isDatabaseConfigured, runQuery, validateAdminSession, ensureSchema } from './db.js';
+import { hashToken, isDatabaseConfigured, runQuery, ensureSchema } from './db.js';
 
 type EnvSource = Record<string, string | undefined>;
 
-const SESSION_TTL_HOURS = 72;
+const SESSION_TTL_HOURS = 24;
 const LOGIN_WINDOW_MINUTES = 15;
 const LOGIN_MAX_ATTEMPTS = 8;
+const LOGIN_MAX_GLOBAL_ATTEMPTS = 40;
+export const MAX_PASSWORD_LENGTH = 200;
 
 /**
  * Admin parolası iki şekilde verilebilir:
@@ -56,7 +58,16 @@ function ipKey(ip?: string | null) {
   return crypto.createHash('sha256').update(`lunara-login:${ip ?? 'unknown'}`).digest('hex');
 }
 
-/** IP başına 15 dakikada en fazla 8 hatalı deneme. Veritabanı yoksa giriş kapalıdır. */
+/** Parola değişince eski oturumların düşmesi için parolanın kısa bir parmak izi. */
+function passwordFingerprint(env: EnvSource) {
+  const source = env.ADMIN_PASSWORD_HASH?.trim() || env.ADMIN_PASSWORD?.trim() || '';
+  return crypto.createHash('sha256').update(`lunara-session:${source}`).digest('hex').slice(0, 32);
+}
+
+/**
+ * IP başına 15 dakikada en fazla 8 hatalı deneme; ayrıca IP değiştirerek deneyene karşı
+ * tüm IP'lerden toplam 40 hatalı deneme. Veritabanı yoksa giriş zaten kapalıdır.
+ */
 export async function isLoginRateLimited(env: EnvSource, ip?: string | null) {
   if (!isDatabaseConfigured(env)) {
     return false;
@@ -64,11 +75,16 @@ export async function isLoginRateLimited(env: EnvSource, ip?: string | null) {
   await ensureSchema(env);
   const rows = await runQuery(
     env,
-    `SELECT COUNT(*)::int AS n FROM admin_login_attempts
-     WHERE ip_hash = $1 AND success = false AND attempted_at > NOW() - ($2 || ' minutes')::interval`,
+    `SELECT
+       COUNT(*) FILTER (WHERE ip_hash = $1)::int AS by_ip,
+       COUNT(*)::int AS total
+     FROM admin_login_attempts
+     WHERE success = false AND attempted_at > NOW() - ($2 || ' minutes')::interval`,
     [ipKey(ip), String(LOGIN_WINDOW_MINUTES)],
   );
-  return Number(rows[0]?.n ?? 0) >= LOGIN_MAX_ATTEMPTS;
+  const byIp = Number(rows[0]?.by_ip ?? 0);
+  const total = Number(rows[0]?.total ?? 0);
+  return byIp >= LOGIN_MAX_ATTEMPTS || total >= LOGIN_MAX_GLOBAL_ATTEMPTS;
 }
 
 export async function recordLoginAttempt(env: EnvSource, ip: string | null | undefined, success: boolean) {
@@ -80,6 +96,11 @@ export async function recordLoginAttempt(env: EnvSource, ip: string | null | und
   await runQuery(env, `DELETE FROM admin_login_attempts WHERE attempted_at < NOW() - interval '2 days'`);
 }
 
+async function ensureSessionColumns(env: EnvSource) {
+  await ensureSchema(env);
+  await runQuery(env, `ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS pw_fp TEXT`);
+}
+
 export async function createSession(env: EnvSource) {
   if (!isDatabaseConfigured(env)) {
     throw new Error('DATABASE_URL_MISSING');
@@ -87,19 +108,34 @@ export async function createSession(env: EnvSource) {
 
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000);
-  await createAdminSession(env, token, expiresAt);
+  await ensureSessionColumns(env);
+  await runQuery(env, 'INSERT INTO admin_sessions (token_hash, expires_at, pw_fp) VALUES ($1, $2, $3)', [
+    hashToken(token),
+    expiresAt.toISOString(),
+    passwordFingerprint(env),
+  ]);
+  await runQuery(env, `DELETE FROM admin_sessions WHERE expires_at < NOW()`);
 
   return { token, expiresAt };
 }
 
 export async function requireAdmin(env: EnvSource, token?: string | null) {
-  if (!token || !isDatabaseConfigured(env)) {
+  if (!token || !/^[a-f0-9]{64}$/.test(token) || !isDatabaseConfigured(env) || !isAdminPasswordConfigured(env)) {
     return false;
   }
 
   try {
-    return await validateAdminSession(env, token);
-  } catch {
+    await ensureSessionColumns(env);
+    const rows = await runQuery(
+      env,
+      `UPDATE admin_sessions SET last_seen_at = NOW()
+       WHERE token_hash = $1 AND expires_at > NOW() AND pw_fp = $2
+       RETURNING token_hash`,
+      [hashToken(token), passwordFingerprint(env)],
+    );
+    return rows.length > 0;
+  } catch (error) {
+    console.error('admin oturum doğrulanamadı', error);
     return false;
   }
 }
@@ -108,19 +144,61 @@ export async function destroySession(env: EnvSource, token?: string | null) {
   if (!token || !isDatabaseConfigured(env)) {
     return;
   }
-  const hash = crypto.createHash('sha256').update(token).digest('hex');
-  await runQuery(env, 'DELETE FROM admin_sessions WHERE token_hash = $1', [hash]);
+  await runQuery(env, 'DELETE FROM admin_sessions WHERE token_hash = $1', [hashToken(token)]);
 }
 
-export function getBearerToken(headers?: Record<string, string | string[] | undefined>) {
-  const raw = headers?.authorization ?? headers?.Authorization;
-  const auth = Array.isArray(raw) ? raw[0] : raw;
-  if (!auth) {
+export const SESSION_COOKIE = 'lunara_admin';
+
+function cookieAttributes(maxAgeSeconds: number) {
+  // HttpOnly: sayfadaki bir betik okuyamaz. SameSite=Strict: başka siteden gelen istekte gönderilmez.
+  return `Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
+}
+
+export function sessionCookie(token: string) {
+  return `${SESSION_COOKIE}=${token}; ${cookieAttributes(SESSION_TTL_HOURS * 60 * 60)}`;
+}
+
+export function clearSessionCookie() {
+  return `${SESSION_COOKIE}=; ${cookieAttributes(0)}`;
+}
+
+export function getSessionToken(headers?: Record<string, string | string[] | undefined>) {
+  const raw = headers?.cookie ?? headers?.Cookie;
+  const cookie = Array.isArray(raw) ? raw.join('; ') : raw;
+  if (!cookie) {
     return null;
   }
-  const [scheme, token] = auth.split(' ');
-  if (scheme?.toLowerCase() !== 'bearer' || !token) {
-    return null;
+  for (const part of cookie.split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name === SESSION_COOKIE) {
+      const value = rest.join('=').trim();
+      return value || null;
+    }
   }
-  return token;
+  return null;
+}
+
+/**
+ * Değişiklik yapan isteklerin başka bir siteden tetiklenmediğini doğrular (CSRF).
+ * Tarayıcı Origin gönderiyorsa sitemizin adresiyle aynı olmalı; Sec-Fetch-Site varsa "same-origin" olmalı.
+ */
+export function isSameOriginRequest(headers?: Record<string, string | string[] | undefined>) {
+  const get = (name: string) => {
+    const value = headers?.[name];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const fetchSite = get('sec-fetch-site');
+  if (fetchSite && fetchSite !== 'same-origin') {
+    return false;
+  }
+  const origin = get('origin');
+  if (!origin) {
+    return Boolean(fetchSite);
+  }
+  const host = get('x-forwarded-host') ?? get('host');
+  try {
+    return Boolean(host) && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }

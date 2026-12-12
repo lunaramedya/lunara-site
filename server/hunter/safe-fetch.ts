@@ -8,7 +8,26 @@ const MAX_BYTES = 1_500_000;
 const TIMEOUT_MS = 9000;
 const MAX_REDIRECTS = 4;
 
-function isPrivateIp(address: string) {
+/** IPv6 adresini 8 parçaya açar (sonda IPv4 yazımı da desteklenir). Geçersizse null. */
+function expandIpv6(address: string): number[] | null {
+  let value = address.toLowerCase().split('%')[0];
+  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(value);
+  if (v4) {
+    if (!net.isIPv4(v4[1])) return null;
+    const [a, b, c, d] = v4[1].split('.').map(Number);
+    value = `${value.slice(0, -v4[1].length)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = value.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
+  const parts = [...head, ...Array(halves.length === 2 ? missing : 0).fill('0'), ...tail].map((part) => parseInt(part, 16));
+  return parts.length === 8 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff) ? parts : null;
+}
+
+function isPrivateIp(address: string): boolean {
   if (net.isIPv4(address)) {
     const [a, b] = address.split('.').map(Number);
     return (
@@ -24,11 +43,17 @@ function isPrivateIp(address: string) {
       a >= 224
     );
   }
-  const lower = address.toLowerCase();
-  if (lower.startsWith('::ffff:')) {
-    return isPrivateIp(lower.slice(7));
+  const parts = expandIpv6(address);
+  if (!parts) {
+    return true;
   }
-  return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80') || lower.startsWith('ff');
+  // Yalnızca genel internet adreslerine (2000::/3) izin ver. ::1, ::ffff:x (IPv4 eşlemesi), 64:ff9b:: (NAT64),
+  // fc00::/7, fe80::/10 ve ff00::/8 bu aralığın dışında kalır. İçine IPv4 gömen 6to4 ve Teredo da engellenir.
+  const [first, second] = parts;
+  if ((first & 0xe000) !== 0x2000) return true;
+  if (first === 0x2002) return true;
+  if (first === 0x2001 && (second === 0x0000 || second === 0x0db8)) return true;
+  return false;
 }
 
 const safeLookup: net.LookupFunction = (hostname, options, callback) => {
@@ -121,7 +146,9 @@ export function normalizeUrl(input: string) {
   if (url.port && !['80', '443'].includes(url.port)) {
     throw new Error('Standart dışı port');
   }
-  if (net.isIP(url.hostname) && isPrivateIp(url.hostname)) {
+  // URL, IPv6 adreslerini köşeli parantezle verir ([::1]); parantezsiz hali kontrol edilmeli.
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if ((net.isIP(host) || url.hostname.startsWith('[')) && isPrivateIp(host)) {
     throw new Error('İç ağ adresi');
   }
   url.username = '';

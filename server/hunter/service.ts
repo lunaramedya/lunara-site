@@ -33,6 +33,20 @@ function asInt(value: unknown, fallback: number | null = null) {
   return Number.isFinite(n) ? Math.round(n) : fallback;
 }
 
+/** Elle girilen web sitesini http(s) adresine çevirir; başka şemaları (javascript: vb.) kabul etmez. */
+function websiteUrl(value: unknown) {
+  const raw = str(value, 300);
+  if (!raw) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('x');
+    return url.toString().slice(0, 300);
+  } catch {
+    throw new Error('Web sitesi geçerli bir adres olmalı (örn. ornek.com).');
+  }
+}
+
 function str(value: unknown, max = 500) {
   if (value === undefined || value === null) return null;
   const s = String(value).trim().slice(0, max);
@@ -179,7 +193,7 @@ export const actions = {
       env,
       `INSERT INTO hunter_businesses (source, name, category, address, district, phone, website, instagram, email, optout_token)
        VALUES ('manuel',$1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-      [name, str(body.category, 120), str(body.address, 300), str(body.district, 80), str(body.phone, 40), str(body.website, 300), cleanHandle(str(body.instagram, 80)), str(body.email, 160)?.toLowerCase() ?? null, token()],
+      [name, str(body.category, 120), str(body.address, 300), str(body.district, 80), str(body.phone, 40), websiteUrl(body.website), cleanHandle(str(body.instagram, 80)), str(body.email, 160)?.toLowerCase() ?? null, token()],
     );
     const id = Number(rows[0].id);
     await rescore(env, id);
@@ -255,7 +269,7 @@ export const actions = {
     if (body.nextFollowUp !== undefined) fields.next_follow_up = body.nextFollowUp ? String(body.nextFollowUp).slice(0, 10) : null;
     if (body.instagram !== undefined) fields.instagram = cleanHandle(body.instagram);
     if (body.email !== undefined) fields.email = str(body.email, 160)?.toLowerCase() ?? null;
-    if (body.website !== undefined) fields.website = str(body.website, 300);
+    if (body.website !== undefined) fields.website = websiteUrl(body.website);
     if (body.phone !== undefined) fields.phone = str(body.phone, 40);
     if (body.packageId !== undefined) fields.package_id = str(body.packageId, 40);
     if (body.setupFee !== undefined) fields.setup_fee = asInt(body.setupFee);

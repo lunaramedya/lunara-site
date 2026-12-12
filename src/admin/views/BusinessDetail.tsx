@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Copy, ExternalLink, Mail, MapPin, MessageCircle, Phone, RefreshCw, Sparkles } from 'lucide-react';
 import type { Status } from '../AdminApp';
-import { CHANNEL_LABELS, OUTCOME_LABELS, STAGE_LABELS, api, dateTr, tl, type Business, type DemoConfig, type Outreach } from '../api';
+import { CHANNEL_LABELS, OUTCOME_LABELS, STAGE_LABELS, api, dateTr, safeHref, tl, type Business, type DemoConfig, type Outreach } from '../api';
 import { Badge, Btn, Card, Empty, Field, Notice, ScorePill, Select, TextArea, TextInput } from '../ui';
 
 type Detail = {
@@ -96,13 +96,13 @@ export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number
                   <Phone className="h-3 w-3" /> {b.phone}
                 </a>
               ) : null}
-              {b.google_maps_uri ? (
-                <a className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2.5 py-0.5 hover:bg-white/10" href={b.google_maps_uri} target="_blank" rel="noreferrer">
+              {safeHref(b.google_maps_uri) ? (
+                <a className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2.5 py-0.5 hover:bg-white/10" href={safeHref(b.google_maps_uri)} target="_blank" rel="noreferrer">
                   <MapPin className="h-3 w-3" /> Haritada aç
                 </a>
               ) : null}
-              {b.website ? (
-                <a className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2.5 py-0.5 hover:bg-white/10" href={b.website} target="_blank" rel="noreferrer">
+              {safeHref(b.website) ? (
+                <a className="inline-flex items-center gap-1 rounded-full bg-white/6 px-2.5 py-0.5 hover:bg-white/10" href={safeHref(b.website)} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-3 w-3" /> Web sitesi
                 </a>
               ) : (

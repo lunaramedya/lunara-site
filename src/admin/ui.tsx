@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { type CSSProperties, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '../utils/cn';
 
 export function Card({ children, className, title, action, id }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode; id?: string }) {
@@ -101,3 +101,10 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
     </div>
   );
 }
+
+/** Panelin arka planındaki hafif yıldız deseni (sitenin CSS'ine bağlı kalmasın diye satır içi). */
+export const starfield: CSSProperties = {
+  backgroundImage:
+    'radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.7), transparent 60%), radial-gradient(1px 1px at 72% 34%, rgba(255,255,255,.55), transparent 60%), radial-gradient(1.5px 1.5px at 38% 76%, rgba(255,255,255,.6), transparent 60%), radial-gradient(1px 1px at 88% 82%, rgba(255,255,255,.5), transparent 60%), radial-gradient(1px 1px at 55% 8%, rgba(255,255,255,.45), transparent 60%)',
+  backgroundSize: '320px 320px',
+};

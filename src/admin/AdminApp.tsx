@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AuthError, api, downloadCsv, getToken, login, logout } from './api';
-import { Btn, Card, Field, Notice, TextInput } from './ui';
+import { AuthError, api, downloadCsv, login, logout } from './api';
+import { Btn, Card, Field, Notice, TextInput, starfield } from './ui';
 import { Sidebar } from './layout/Sidebar';
 import { TAB_TITLES, activeToolKey, readRoute, toolHref, type Tab, type Tool } from './nav';
 import { Dashboard } from './views/Dashboard';
@@ -31,7 +31,7 @@ function LoginScreen({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[var(--color-bg)] px-4">
-      <div className="stars pointer-events-none absolute inset-0 opacity-40" />
+      <div className="pointer-events-none absolute inset-0 opacity-40" style={starfield} />
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(139,228,255,0.16),transparent_65%)]" />
       <Card className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
@@ -73,7 +73,8 @@ function LoginScreen({ onDone }: { onDone: () => void }) {
 }
 
 export default function AdminApp() {
-  const [authed, setAuthed] = useState(Boolean(getToken()));
+  // null: oturum çerezi henüz sunucuya soruluyor.
+  const [authed, setAuthed] = useState<boolean | null>(null);
   const [route, setRoute] = useState(readRoute);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,14 +105,18 @@ export default function AdminApp() {
     try {
       setStatus(await api.get<Status>('status'));
       setError(null);
+      setAuthed(true);
     } catch (err) {
       if (err instanceof AuthError) setAuthed(false);
-      else setError(err instanceof Error ? err.message : 'Durum okunamadı');
+      else {
+        setAuthed((prev) => prev ?? true);
+        setError(err instanceof Error ? err.message : 'Durum okunamadı');
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (authed) void refreshStatus();
+    if (authed !== false) void refreshStatus();
   }, [authed, refreshStatus]);
 
   // Sol paneldeki "Bugün takip edilecekler" sayısı; sayfa değiştikçe tazelenir.
@@ -179,6 +184,9 @@ export default function AdminApp() {
     setAuthed(false);
   };
 
+  if (authed === null) {
+    return <div className="grid min-h-screen place-items-center bg-[var(--color-bg)] text-sm text-[var(--color-muted)]">Oturum kontrol ediliyor…</div>;
+  }
   if (!authed) return <LoginScreen onDone={() => setAuthed(true)} />;
 
   const activeKey = activeToolKey(route);
