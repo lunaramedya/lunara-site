@@ -111,7 +111,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
           </p>
         </Card>
 
-        <Card title="Elle işletme ekle">
+        <Card id="bolum-elle" title="Elle işletme ekle">
           <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
@@ -149,7 +149,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
         </Card>
       </div>
 
-      <Card title="Önceki aramalar">
+      <Card id="bolum-gecmis" title="Önceki aramalar">
         {history.length ? (
           <ul className="space-y-2 text-sm">
             {history.map((h) => (

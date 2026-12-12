@@ -1,9 +1,9 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '../utils/cn';
 
-export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
+export function Card({ children, className, title, action, id }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <section className={cn('rounded-[22px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 backdrop-blur', className)}>
+    <section id={id} className={cn('scroll-mt-6 rounded-[22px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 backdrop-blur', className)}>
       {title || action ? (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title ? <h3 className="font-display text-base font-semibold text-[var(--color-ink)]">{title}</h3> : <span />}

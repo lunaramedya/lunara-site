@@ -60,7 +60,7 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
 
   return (
     <div className="space-y-5">
-      <Card title="Bağlantılar">
+      <Card id="bolum-baglantilar" title="Bağlantılar">
         <ul className="space-y-2 text-sm">
           {ENV_ROWS.map((row) => (
             <li key={row.key} className="flex flex-wrap items-center justify-between gap-2">
@@ -77,7 +77,7 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
         </p>
       </Card>
 
-      <Card title="Şirket ve yasal bilgiler" action={status.complianceGaps.length ? <Badge tone="warn">{status.complianceGaps.length} eksik</Badge> : <Badge tone="good">tamam</Badge>}>
+      <Card id="bolum-sirket" title="Şirket ve yasal bilgiler" action={status.complianceGaps.length ? <Badge tone="warn">{status.complianceGaps.length} eksik</Badge> : <Badge tone="good">tamam</Badge>}>
         <Notice tone="info">
           Esnaf ve şirketlere ticari e-posta göndermek için önceden izin gerekmez, ama İYS kaydı, ticari unvan, MERSİS veya vergi numarası ve her iletide “ret” yolu zorunludur. Şirket kurulunca bu alanları doldurun.
         </Notice>
@@ -104,7 +104,7 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
         </div>
       </Card>
 
-      <Card title="Gönderim düzeni">
+      <Card id="bolum-gonderim" title="Gönderim düzeni">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Günlük hedef (ilk mesaj + takip)">
             <TextInput type="number" value={s.outreach.dailyTarget} onChange={(e) => setS({ ...s, outreach: { ...s.outreach, dailyTarget: Number(e.target.value) } })} />
@@ -138,7 +138,7 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
         </div>
       </Card>
 
-      <Card title="Arama ve sınırlar">
+      <Card id="bolum-arama" title="Arama ve sınırlar">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Varsayılan bölge adı"><TextInput value={s.discovery.defaultCenter.label} onChange={(e) => setS({ ...s, discovery: { ...s.discovery, defaultCenter: { ...s.discovery.defaultCenter, label: e.target.value } } })} /></Field>
           <Field label="Merkez enlem"><TextInput type="number" step="0.0001" value={s.discovery.defaultCenter.lat} onChange={(e) => setS({ ...s, discovery: { ...s.discovery, defaultCenter: { ...s.discovery.defaultCenter, lat: Number(e.target.value) } } })} /></Field>
@@ -151,6 +151,7 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
       </Card>
 
       <Card
+        id="bolum-paketler"
         title="Paketler"
         action={
           <Btn small onClick={() => setS({ ...s, packages: [...s.packages, { id: `paket-${s.packages.length + 1}`, name: 'Yeni paket', setupFee: 0, monthlyFee: 0, description: '' }] })}>

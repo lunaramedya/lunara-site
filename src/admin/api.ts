@@ -196,3 +196,14 @@ export const dateTr = (value: string | null | undefined, withTime = false) => {
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleString('tr-TR', withTime ? { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' } : { dateStyle: 'medium', timeZone: 'Europe/Istanbul' });
 };
+
+/** Tüm işletmeleri CSV olarak indirir (Excel Türkçe karakterleri doğru açsın diye BOM ile). */
+export async function downloadCsv() {
+  const r = await api.get<{ csv: string }>('exportCsv');
+  const blob = new Blob([`\uFEFF${r.csv}`], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lunara-isletmeler-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

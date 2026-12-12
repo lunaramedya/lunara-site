@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { Status } from '../AdminApp';
 import { go } from '../AdminApp';
-import { CHANNEL_LABELS, STAGE_LABELS, api } from '../api';
+import { CHANNEL_LABELS, STAGE_LABELS, api, downloadCsv } from '../api';
 import { Badge, Btn, Card, Empty, Notice, ScorePill, Select, TextInput } from '../ui';
 import { BusinessDetail } from './BusinessDetail';
 
@@ -34,11 +34,11 @@ function initialFilters() {
   return {
     q: '',
     stage: params.get('stage') ?? '',
-    channel: '',
-    website: '',
-    followUp: '',
+    channel: params.get('channel') ?? '',
+    website: params.get('website') ?? '',
+    followUp: params.get('followUp') ?? '',
     minScore: '',
-    sort: 'skor',
+    sort: params.get('sort') ?? 'skor',
     hideClosed: '1',
   };
 }
@@ -95,15 +95,10 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
 
   const exportCsv = async () => {
     try {
-      const r = await api.get<{ csv: string }>('exportCsv');
-      const blob = new Blob([`﻿${r.csv}`], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `lunara-isletmeler-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      await downloadCsv();
     } catch (err) {
       onAuthError(err);
+      setError(err instanceof Error ? err.message : 'CSV indirilemedi');
     }
   };
 
