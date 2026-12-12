@@ -39,6 +39,8 @@ export type PricingPlan = {
   id: string;
   name: string;
   priceTRY: string;
+  /** Fiyatın yanında küçük yazı: "/ ay", "tek sefer" */
+  period?: string;
   badge?: string;
   bestFor: string;
   description: string;

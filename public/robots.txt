@@ -1,0 +1,61 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+# Yapay zeka arama ve asistan botları
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /ret/
+Disallow: /admin
+
+Sitemap: https://www.lunaramedya.com/sitemap.xml

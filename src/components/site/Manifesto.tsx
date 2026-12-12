@@ -5,10 +5,9 @@ import { Section } from '../common/Section';
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
   const opacity = useTransform(progress, range, [0.12, 1]);
-  const blur = useTransform(progress, range, ['blur(4px)', 'blur(0px)']);
   const y = useTransform(progress, range, ['0.18em', '0em']);
   return (
-    <motion.span style={{ opacity, filter: blur, y }} className="mr-[0.24em] inline-block">
+    <motion.span style={{ opacity, y }} className="mr-[0.24em] inline-block">
       {word}
     </motion.span>
   );

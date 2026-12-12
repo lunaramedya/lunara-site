@@ -9,3 +9,4 @@ node_modules
 *.tsbuildinfo
 server/*.js
 server/*.d.ts
+dist-ssr

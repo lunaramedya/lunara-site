@@ -38,7 +38,7 @@ export function LunarDisc({ fraction = 0.5, size = 'sm', className, priority }: 
             </clipPath>
           </defs>
           <g clipPath={`url(#${id}-clip)`}>
-            <path d={shadowPath(fraction)} transform="scale(0.95)" fill="#08090d" fillOpacity="0.94" filter={`url(#${id}-soft)`} />
+            <path d={shadowPath(fraction)} transform="scale(0.95)" fill="#070818" fillOpacity="0.94" filter={`url(#${id}-soft)`} />
           </g>
         </svg>
       ) : null}

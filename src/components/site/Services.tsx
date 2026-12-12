@@ -44,7 +44,7 @@ export function Services({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
         <button
           type="button"
           onClick={() => onOpenLeadModal()}
-          className="group inline-flex h-12 items-center justify-center gap-2 border border-[var(--color-border-strong)] px-6 text-[15px] font-medium text-[var(--color-ink)] transition hover:border-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[#08090d] md:col-span-3 md:justify-self-end"
+          className="group inline-flex h-12 items-center justify-center gap-2 border border-[var(--color-border-strong)] px-6 text-[15px] font-medium text-[var(--color-ink)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)] md:col-span-3 md:justify-self-end"
         >
           {content.cta.primary}
           <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />

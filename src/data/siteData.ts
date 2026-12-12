@@ -35,26 +35,22 @@ export const problemItems: ProblemItem[] = [
   {
     id: 'problem-traffic',
     title: 'Reklam var, dönüşüm hattı yok',
-    description:
-      'Trafik geliyor ama teklif, sayfa ve aksiyon akışı birleşmediği için bütçe görünürlüğe gidiyor.',
+    description: 'Trafik geliyor ama teklif, sayfa ve aksiyon akışı birleşmediği için bütçe görünürlüğe gidiyor.',
   },
   {
     id: 'problem-site',
     title: 'Site var, karar akışı yok',
-    description:
-      'Görünüm güçlü olsa da kullanıcıyı net başvuru adımına taşıyan ticari yapı eksik kalıyor.',
+    description: 'Görünüm güçlü olsa da kullanıcıyı net başvuru adımına taşıyan ticari yapı eksik kalıyor.',
   },
   {
     id: 'problem-content',
     title: 'İçerik var, performans mantığı yok',
-    description:
-      'Kreatif üretimi kampanya hedeflerine bağlanmadığında talep kalitesi ve maliyet dengesi bozuluyor.',
+    description: 'Kreatif üretimi kampanya hedeflerine bağlanmadığında talep kalitesi ve maliyet dengesi bozuluyor.',
   },
   {
     id: 'problem-consistency',
     title: 'Mesaj dağınık, güven zayıf',
-    description:
-      'Site, reklam ve sosyal medya farklı dil konuştuğunda marka algısı parçalanıyor.',
+    description: 'Site, reklam ve sosyal medya farklı dil konuştuğunda marka algısı parçalanıyor.',
   },
 ];
 
@@ -69,29 +65,25 @@ export const services: ServiceItem[] = [
   {
     id: 'ads',
     title: 'Performans Reklamı',
-    description:
-      'Meta reklamlarını hedefe göre kurar, kreatifleri test eder, bütçeyi veriye bakarak yönetiriz.',
+    description: 'Meta reklamlarını hedefe göre kurar, kreatifleri test eder, bütçeyi veriye bakarak yönetiriz.',
     tags: ['Meta Ads', 'Kreatif test', 'Dönüşüm takibi'],
   },
   {
     id: 'social',
     title: 'Sosyal Medya Yönetimi',
-    description:
-      'Marka dilinize uygun içerik planı, paylaşım takvimi ve düzenli hesap yönetimi.',
+    description: 'Marka dilinize uygun içerik planı, paylaşım takvimi ve düzenli hesap yönetimi.',
     tags: ['İçerik planı', 'Takvim', 'Hesap yönetimi'],
   },
   {
     id: 'content',
     title: 'Reels & İçerik Üretimi',
-    description:
-      'Hem reklamda hem organikte çalışacak kısa videolar: fikir, senaryo, çekim ve kurgu.',
+    description: 'Hem reklamda hem organikte çalışacak kısa videolar: fikir, senaryo, çekim ve kurgu.',
     tags: ['Reels', 'Senaryo', 'Kurgu'],
   },
   {
     id: 'software',
     title: 'Yazılım & Otomasyon',
-    description:
-      'Randevu, teklif, form ve müşteri takibini otomatikleştiren, işinize özel yazılım çözümleri.',
+    description: 'Randevu, teklif, form ve müşteri takibini otomatikleştiren, işinize özel yazılım çözümleri.',
     tags: ['Özel yazılım', 'Entegrasyon', 'Otomasyon'],
   },
 ];
@@ -130,10 +122,8 @@ export const caseStudies: CaseStudy[] = [
     category: 'Otomotiv',
     challenge:
       'Teknik yetkinlik güçlü olmasına rağmen dijitalde servis otoritesini ve hızlı aksiyon akışını hissettiren yapı eksikti.',
-    changed:
-      'Bilgi mimarisi, iletişim katmanları ve görsel kontrast servis güveni merkezinde yeniden inşa edildi.',
-    impact:
-      'Kullanıcılar doğru bilgiye daha hızlı ulaştı; iletişim adımı daha az sürtünme ile tamamlanır hale geldi.',
+    changed: 'Bilgi mimarisi, iletişim katmanları ve görsel kontrast servis güveni merkezinde yeniden inşa edildi.',
+    impact: 'Kullanıcılar doğru bilgiye daha hızlı ulaştı; iletişim adımı daha az sürtünme ile tamamlanır hale geldi.',
     image: '/master-logo.png',
   },
   {
@@ -150,48 +140,51 @@ export const caseStudies: CaseStudy[] = [
 export const pricingPlans: PricingPlan[] = [
   {
     id: 'foundation',
-    name: 'Başlangıç',
-    priceTRY: '15.000 ₺',
-    badge: 'Dijital temel',
-    bestFor: 'Dijital temelini güçlü bir yapıda toplamak isteyen işletmeler.',
-    description: 'Güven veren bir web varlığı ve net bir iletişim akışı kurar.',
-    outcome: 'Güçlü ilk izlenim, daha net başvuru akışı',
+    name: 'Web Sitesi',
+    priceTRY: '7.500 ₺',
+    period: 'tek sefer',
+    badge: 'İlk adım',
+    bestFor: 'İnternette düzgün bir vitrini olmayan, hızlıca yayına çıkmak isteyen işletmeler.',
+    description: 'Mobil uyumlu, hızlı ve müşteriyi WhatsApp’a yönlendiren bir web sitesi kurar.',
+    outcome: 'İlk 3 ay bakım bizden. Sonrasında bakım ve barındırma aylık 1.000 ₺.',
     includes: [
-      'Tek sayfa web sitesi veya landing kurulumu',
-      'Mesaj ve teklif hiyerarşisi',
-      'Form ve WhatsApp aksiyon akışı',
-      'Mobil uyum ve hızlı yayına alma',
+      '5 sayfaya kadar mobil uyumlu site',
+      'WhatsApp, arama ve form butonları',
+      'Google Haritalar işletme kaydı düzenlemesi',
+      'Alan adı ve barındırma kurulumu',
     ],
   },
   {
     id: 'demand',
-    name: 'Büyüme',
-    priceTRY: '25.000 ₺',
+    name: 'Sosyal Medya',
+    priceTRY: '9.900 ₺',
+    period: '/ ay',
     badge: 'En çok tercih edilen',
-    bestFor: 'Reklam ve siteyi birlikte çalıştırmak isteyen markalar.',
-    description: 'Talep üretimi için reklam ve dönüşüm katmanını birlikte işletir.',
-    outcome: 'Daha nitelikli talep, daha sağlıklı reklam verimi',
+    bestFor: 'Instagram’ı düzenli ve özenli yürüsün isteyen yerel işletmeler.',
+    description: 'Hesabı içerik planından çekime kadar her ay biz yönetiriz.',
+    outcome: 'En az 3 ay çalışırız. Çekimler İstanbul içinde yerinde yapılır.',
     includes: [
-      'Landing + Meta Ads başlangıç altyapısı',
-      'Performans kreatif ve mesaj seti',
-      'Dönüşüm takibi ve ilk optimizasyon',
-      'Aylık performans değerlendirmesi',
+      'Ayda 8 paylaşım ve 4 Reels',
+      'Yerinde fotoğraf ve video çekimi',
+      'İçerik takvimi ve metinler',
+      'Aylık kısa durum raporu',
     ],
     recommended: true,
   },
   {
     id: 'operator',
-    name: 'Operasyon',
-    priceTRY: '35.000 ₺',
-    badge: 'Aylık yönetim',
-    bestFor: 'Sürekli test ve iyileştirmeyle büyümek isteyen işletmeler.',
-    description: 'Aylık büyüme operasyonu ile düzenli bir performans ritmi kurar.',
-    outcome: 'Sürdürülebilir büyüme, veriye dayalı kararlar',
+    name: 'Büyüme',
+    priceTRY: '14.900 ₺',
+    period: '/ ay',
+    badge: 'Sosyal medya + reklam',
+    bestFor: 'Sosyal medyanın yanında Meta reklamlarıyla yeni müşteri de bulmak isteyenler.',
+    description: 'Sosyal medya yönetimine Instagram ve Facebook reklam yönetimini ekler.',
+    outcome: 'Reklam bütçesi hariçtir. Web sitesi bu pakette yarı fiyatına kurulur.',
     includes: [
-      'Meta Ads aylık yönetim ve optimizasyon',
-      'Kreatif test planı ve yenileme',
-      'Site performans iyileştirmeleri',
-      'Haftalık değerlendirme ve öncelikli destek',
+      'Sosyal Medya paketindeki her şey',
+      'Meta reklam kurulumu ve yönetimi',
+      'Hedef kitle ve kreatif testleri',
+      'Aylık reklam raporu ve görüşme',
     ],
   },
 ];
@@ -199,44 +192,49 @@ export const pricingPlans: PricingPlan[] = [
 export const faqs: FaqItem[] = [
   {
     id: 'f1',
-    question: 'Kimlerle çalışıyorsunuz?',
+    question: 'İstanbul’da sosyal medya ajansı olarak neler yapıyorsunuz?',
     answer:
-      'Yerel işletmeler, hizmet markaları ve kişisel markalarla çalışıyoruz. Her başvuruda önce proje uyumunu birlikte değerlendiriyoruz.',
+      'Küçük ve orta ölçekli işletmelerin Instagram hesabını yönetiyor, içerikleri yerinde çekiyor, Meta reklamlarını kuruyor ve web sitesi yapıyoruz. Hepsini tek ekip olarak yürütüyoruz.',
   },
   {
     id: 'f2',
-    question: 'Sadece web sitesi yaptırabilir miyim?',
+    question: 'Sosyal medya yönetimi aylık ne kadar?',
     answer:
-      'Evet. Ancak en güçlü etki web, reklam ve dönüşüm akışı birlikte kurgulandığında oluşur.',
+      'Sosyal Medya paketimiz aylık 9.900 ₺. Ayda 8 paylaşım, 4 Reels, yerinde çekim ve içerik takvimi dahil. Meta reklam yönetimi de isterseniz Büyüme paketi aylık 14.900 ₺; reklam bütçesi buna dahil değil.',
   },
   {
     id: 'f3',
-    question: 'Reklam bütçesi paket ücretine dahil mi?',
+    question: 'Web sitesi yaptırmak ne kadar tutar?',
     answer:
-      'Hayır. Paket bedelleri hizmet kapsamıdır. Reklam bütçesi platformlara ayrıca ödenir.',
+      '5 sayfaya kadar mobil uyumlu bir web sitesi 7.500 ₺. İlk 3 ay bakım bizden, sonrasında bakım ve barındırma aylık 1.000 ₺. Büyüme paketiyle çalışırsanız site yarı fiyatına kurulur.',
   },
   {
     id: 'f4',
-    question: 'Yayın ve teslim süresi neye göre değişiyor?',
-    answer:
-      'Kapsam, içeriklerin hazır olma düzeyi ve reklam altyapısına göre değişir. Keşif sonrası net takvim paylaşırız.',
+    question: 'Sadece web sitesi yaptırabilir miyim?',
+    answer: 'Evet. Siteyi tek başına da yapıyoruz; sosyal medya ya da reklam almak zorunda değilsiniz.',
   },
   {
     id: 'f5',
-    question: 'Sonuçlar ne zaman görünmeye başlar?',
-    answer:
-      'Web tarafındaki etki yayına yakın hissedilir. Reklam tarafında sağlıklı yorum için genelde 2-6 haftalık veri gerekir.',
+    question: 'Reklam bütçesi paket ücretine dahil mi?',
+    answer: 'Hayır. Paket ücreti bizim hizmetimizin bedeli. Reklam bütçesini doğrudan Meta’ya kendi kartınızla ödersiniz.',
   },
   {
     id: 'f6',
-    question: 'Uzaktan çalışıyor musunuz?',
-    answer: 'Evet. Süreçlerimizi dijital ve planlı şekilde yönetiyoruz; İstanbul içinde yüz yüze de görüşebiliriz.',
+    question: 'İstanbul’un hangi semtlerinde çalışıyorsunuz?',
+    answer:
+      'İstanbul’un her yerindeki işletmelerle çalışıyoruz, en çok da Beşiktaş ve çevresindeki işletmelerle. Görüşme ve çekim için işletmenize geliyoruz; isterseniz online da ilerleyebiliriz.',
   },
   {
     id: 'f7',
-    question: 'Fiyatlandırma nasıl netleşiyor?',
+    question: 'Sonuçlar ne zaman görünmeye başlar?',
     answer:
-      'Paketler başlangıç çerçevesidir. Nihai teklif; kapsam, içerik yoğunluğu ve operasyon ihtiyacına göre netleşir.',
+      'Yeni site yayına girdiği gün çalışır. Reklamda sağlıklı yorum yapmak için genelde 2 ila 6 haftalık veri gerekir. Sosyal medyada düzenli paylaşımın etkisi birkaç ayda oturur.',
+  },
+  {
+    id: 'f8',
+    question: 'Fiyatlar nasıl netleşiyor?',
+    answer:
+      'Sitedeki fiyatlar başlangıç fiyatlarıdır. Ek sayfa, e-ticaret ya da daha fazla içerik gerekirse kısa bir görüşmeden sonra net teklif veririz.',
   },
 ];
 
@@ -248,45 +246,37 @@ export const contactInfo: ContactInfo = {
   instagramUrl: 'https://instagram.com/lunaramedya',
 };
 
-export const socialLinks: SocialLink[] = [
-  { id: 'instagram', label: 'Instagram', href: 'https://instagram.com/lunaramedya' },
-];
+export const socialLinks: SocialLink[] = [{ id: 'instagram', label: 'Instagram', href: 'https://instagram.com/lunaramedya' }];
 
 export const kvkkSections: LegalSection[] = [
   {
     id: 'controller',
     heading: '1. Veri sorumlusu',
-    body:
-      '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Şirket unvanı], [Adres], [MERSİS / Vergi no]. İletişim: [KVKK başvuru e-posta adresi].',
+    body: '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Şirket unvanı], [Adres], [MERSİS / Vergi no]. İletişim: [KVKK başvuru e-posta adresi].',
   },
   {
     id: 'data',
     heading: '2. İşlenen kişisel veriler',
-    body:
-      'Web sitemizdeki formlar aracılığıyla paylaştığınız ad soyad, telefon, e-posta, firma adı, Instagram hesabı ve mesaj içeriği ile site kullanımına ilişkin teknik kayıtlar. [Gerekirse güncellenecek]',
+    body: 'Web sitemizdeki formlar aracılığıyla paylaştığınız ad soyad, telefon, e-posta, firma adı, Instagram hesabı ve mesaj içeriği ile site kullanımına ilişkin teknik kayıtlar. [Gerekirse güncellenecek]',
   },
   {
     id: 'purpose',
     heading: '3. İşleme amaçları',
-    body:
-      'Talebinize dönüş yapmak, teklif hazırlamak, hizmet sözleşmesi öncesi görüşmeleri yürütmek ve sitenin güvenliğini sağlamak. [Hukuki danışmanla netleştirilecek]',
+    body: 'Talebinize dönüş yapmak, teklif hazırlamak, hizmet sözleşmesi öncesi görüşmeleri yürütmek ve sitenin güvenliğini sağlamak. [Hukuki danışmanla netleştirilecek]',
   },
   {
     id: 'basis',
     heading: '4. Hukuki sebep ve toplama yöntemi',
-    body:
-      'Veriler, web sitesindeki formlar ve iletişim kanalları üzerinden elektronik ortamda toplanır; KVKK m.5/2 kapsamındaki [ilgili hukuki sebepler] dayanak alınır.',
+    body: 'Veriler, web sitesindeki formlar ve iletişim kanalları üzerinden elektronik ortamda toplanır; KVKK m.5/2 kapsamındaki [ilgili hukuki sebepler] dayanak alınır.',
   },
   {
     id: 'transfer',
     heading: '5. Aktarım',
-    body:
-      'Veriler, hizmet aldığımız barındırma, e-posta ve veri tabanı sağlayıcılarıyla [sağlayıcı adları ve ülkeleri] paylaşılabilir. [Yurt dışı aktarım durumu netleştirilecek]',
+    body: 'Veriler, hizmet aldığımız barındırma, e-posta ve veri tabanı sağlayıcılarıyla [sağlayıcı adları ve ülkeleri] paylaşılabilir. [Yurt dışı aktarım durumu netleştirilecek]',
   },
   {
     id: 'rights',
     heading: '6. Haklarınız',
-    body:
-      'KVKK m.11 kapsamındaki haklarınızı kullanmak için [başvuru kanalı] üzerinden bize ulaşabilirsiniz.',
+    body: 'KVKK m.11 kapsamındaki haklarınızı kullanmak için [başvuru kanalı] üzerinden bize ulaşabilirsiniz.',
   },
 ];

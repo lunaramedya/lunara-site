@@ -29,12 +29,12 @@ export const defaultContent = {
     secondary: "WhatsApp'tan yaz",
   },
   hero: {
-    badge: 'İstanbul · Reklam + Yazılım Stüdyosu',
+    badge: 'İstanbul · Sosyal Medya ve Reklam Ajansı',
     titleStart: 'Markanızı',
     titleAccent: 'görünür',
     titleEnd: 'değil, seçilen yapıyoruz.',
     subtitle:
-      'Web sitesi, performans reklamı, sosyal medya ve yazılımı tek ekipte topluyoruz. Siz işinize odaklanın; müşterinin sizi bulduğu, güvendiği ve ulaştığı yolu biz kuralım.',
+      'İstanbul’daki işletmeler için sosyal medya yönetimi, Meta reklamları ve web sitesini tek ekipte topluyoruz. Siz işinize odaklanın; müşterinin sizi bulduğu, güvendiği ve ulaştığı yolu biz kuralım.',
     secondaryCta: 'Neler yapıyoruz?',
     orbitTags: ['Meta Ads', 'Web Sitesi', 'Reels', 'Landing', 'Otomasyon', 'Sosyal Medya'],
   },
@@ -45,7 +45,7 @@ export const defaultContent = {
   },
   servicesSection: {
     badge: 'Hizmetler',
-    title: 'Tek ekip, uçtan uca dijital büyüme.',
+    title: 'Sosyal medya, reklam ve web sitesi tek ekipte.',
     subtitle: 'Ayrı ayrı ajanslarla uğraşmayın. Siteniz, reklamınız ve içeriğiniz aynı masada planlanır.',
     ctaTitle: 'Hepsi tek çatı altında',
     ctaText: 'Hangi parçadan başlamanız gerektiğini ilk görüşmede birlikte netleştirelim.',
@@ -65,10 +65,10 @@ export const defaultContent = {
   },
   packagesSection: {
     badge: 'Paketler',
-    title: 'Şeffaf başlangıç modelleri.',
+    title: 'Sade, anlaşılır fiyatlar.',
     subtitle:
-      'Paketler başlangıç çerçevesidir. Kapsam, hedef ve ihtiyaca göre keşif görüşmesinde netleşir.',
-    footnote: 'Paket bedelleri hizmet kapsamıdır. Reklam bütçesi platformlara ayrıca ödenir.',
+      'Küçük işletmeler için üç net paket. Hangisinin size uyduğunu kısa bir görüşmede birlikte seçeriz.',
+    footnote: 'Reklam bütçesi paket ücretine dahil değildir, Meta’ya ayrıca ödenir.',
   },
   faqSection: {
     badge: 'SSS',

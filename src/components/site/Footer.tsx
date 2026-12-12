@@ -1,11 +1,10 @@
 import { useSiteContent } from '../../context/SiteContentContext';
-import { getMoonPhase } from '../../utils/moonPhase';
+import { ArrowUpRight } from 'lucide-react';
 import { Logo } from '../common/Logo';
 
 export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
   const { content } = useSiteContent();
   const year = new Date().getFullYear();
-  const phase = getMoonPhase(new Date());
 
   return (
     <footer className="relative border-t border-[var(--color-border-strong)] bg-[var(--color-bg)]">
@@ -19,7 +18,11 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
           <ul className="mt-5 space-y-2.5">
             {content.navItems.map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => onNavigate(item.id)} className="link-line text-[15px] text-[var(--color-ink)]">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
+                  className="link-line text-[15px] text-[var(--color-ink)]"
+                >
                   {item.label}
                 </button>
               </li>
@@ -50,21 +53,26 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
         </div>
       </div>
 
-      <div className="container-x overflow-hidden">
-        <p
-          aria-hidden="true"
-          className="font-display pointer-events-none select-none whitespace-nowrap text-center text-[23vw] font-semibold leading-[0.78] tracking-[-0.065em] text-[var(--color-ink)]/[0.07] [font-stretch:125%] xl:text-[19rem]"
+      <div className="container-x">
+        <a
+          href={`https://wa.me/${content.contactInfo.whatsapp}`}
+          target="_blank"
+          rel="noreferrer"
+          className="group flex flex-col gap-4 border-t border-[var(--color-border)] py-10 sm:flex-row sm:items-center sm:justify-between"
         >
-          LUNARA
-        </p>
+          <span className="font-display text-[clamp(1.6rem,3vw,2.4rem)] font-medium tracking-[-0.03em] text-[var(--color-ink)]">
+            Aklınızda bir proje mi var? <span className="serif-i text-[var(--color-primary)]">Yazın.</span>
+          </span>
+          <span className="inline-flex h-12 w-fit items-center gap-3 rounded-full border border-[var(--color-border-strong)] px-6 text-[15px] text-[var(--color-ink)] transition group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-[var(--color-on-primary)]">
+            WhatsApp’tan yazın
+            <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </span>
+        </a>
       </div>
 
       <div className="container-x mono flex flex-col gap-3 border-t border-[var(--color-border)] py-6 text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
         <p>© {year} Lunara Medya · İstanbul</p>
-        <p>
-          Bu gece {phase.name} · %{Math.round(phase.illumination * 100)}
-          <span className="ml-3 opacity-60">Ay fotoğrafı: NASA / LRO</span>
-        </p>
+        <p className="opacity-70">Ay fotoğrafı: NASA / LRO</p>
         <a href="#/kvkk" className="link-line hover:text-[var(--color-ink)]">
           KVKK Aydınlatma Metni
         </a>

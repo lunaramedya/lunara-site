@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useSiteContent } from '../../context/SiteContentContext';
@@ -24,26 +23,32 @@ export function Faq() {
                 onClick={() => setOpenId(isOpen ? null : faq.id)}
                 className="group grid w-full grid-cols-[48px_1fr_auto] items-baseline gap-4 py-7 text-left"
                 aria-expanded={isOpen}
+                aria-controls={`sss-${faq.id}`}
               >
                 <span className="mono text-[var(--color-muted)]">{String(index + 1).padStart(2, '0')}</span>
                 <span className="text-[19px] font-medium tracking-[-0.01em] text-[var(--color-ink)] transition-colors group-hover:text-[var(--color-primary)] md:text-[22px]">
                   {faq.question}
                 </span>
-                <Plus size={18} className={cn('text-[var(--color-muted)] transition-transform duration-500', isOpen && 'rotate-45 text-[var(--color-ink)]')} />
+                <Plus
+                  size={18}
+                  className={cn(
+                    'text-[var(--color-muted)] transition-transform duration-500',
+                    isOpen && 'rotate-45 text-[var(--color-ink)]',
+                  )}
+                />
               </button>
-              <AnimatePresence initial={false}>
-                {isOpen ? (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <p className="max-w-2xl pb-8 pl-[64px] text-[16px] leading-7 text-[var(--color-muted)]">{faq.answer}</p>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
+              <div
+                id={`sss-${faq.id}`}
+                aria-hidden={!isOpen}
+                className={cn(
+                  'grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                )}
+              >
+                <div className="overflow-hidden">
+                  <p className="max-w-2xl pb-8 pl-[64px] text-[16px] leading-7 text-[var(--color-muted)]">{faq.answer}</p>
+                </div>
+              </div>
             </div>
           );
         })}

@@ -93,7 +93,7 @@ function ChipGroup({
         {options.map((option) => (
           <label key={option} className="cursor-pointer">
             <input type="radio" value={option} className="peer sr-only" {...register(name, { required: 'Lütfen bir seçim yapın.' })} />
-            <span className="inline-block border border-[var(--color-border)] px-4 py-2 text-[14px] text-[var(--color-muted)] transition peer-checked:border-[var(--color-ink)] peer-checked:bg-[var(--color-ink)] peer-checked:text-[#08090d] peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
+            <span className="inline-block border border-[var(--color-border)] px-4 py-2 text-[14px] text-[var(--color-muted)] transition peer-checked:border-[var(--color-primary)] peer-checked:bg-[var(--color-primary)] peer-checked:text-[var(--color-on-primary)] peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
               {option}
             </span>
           </label>
@@ -246,7 +246,7 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="group inline-flex h-14 w-full items-center justify-between bg-[var(--color-ink)] px-6 text-[16px] font-medium text-[#08090d] transition-colors hover:bg-[var(--color-primary-strong)] disabled:opacity-60"
+            className="group inline-flex h-14 w-full items-center justify-between bg-[var(--color-primary)] px-6 text-[16px] font-medium text-[var(--color-on-primary)] transition-colors hover:bg-[var(--color-primary-strong)] disabled:opacity-60"
           >
             {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
             <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

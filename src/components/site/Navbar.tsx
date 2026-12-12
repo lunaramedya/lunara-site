@@ -32,7 +32,7 @@ export function Navbar({ activeSection, onNavigate, onOpenLeadModal }: NavbarPro
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-colors duration-500',
-        scrolled || open ? 'border-b border-[var(--color-border)] bg-[rgba(8,9,13,0.78)] backdrop-blur-xl' : 'border-b border-transparent',
+        scrolled || open ? 'border-b border-[var(--color-border)] bg-[rgba(7,8,24,0.8)] backdrop-blur-xl' : 'border-b border-transparent',
       )}
     >
       <nav className="container-x flex h-[72px] items-center justify-between gap-6" aria-label="Ana menü">
@@ -61,7 +61,7 @@ export function Navbar({ activeSection, onNavigate, onOpenLeadModal }: NavbarPro
           <button
             type="button"
             onClick={() => onOpenLeadModal()}
-            className="group hidden h-10 items-center gap-2 border border-[var(--color-border-strong)] px-4 text-sm font-medium text-[var(--color-ink)] transition hover:border-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[#08090d] sm:inline-flex"
+            className="group hidden h-10 items-center gap-2 border border-[var(--color-border-strong)] px-4 text-sm font-medium text-[var(--color-ink)] transition hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)] sm:inline-flex"
           >
             {content.cta.primary}
             <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -105,7 +105,7 @@ export function Navbar({ activeSection, onNavigate, onOpenLeadModal }: NavbarPro
                   setOpen(false);
                   onOpenLeadModal();
                 }}
-                className="mt-6 h-12 w-full bg-[var(--color-ink)] text-[15px] font-medium text-[#08090d]"
+                className="mt-6 h-12 w-full bg-[var(--color-primary)] text-[15px] font-medium text-[var(--color-on-primary)]"
               >
                 {content.cta.primary}
               </button>

@@ -45,12 +45,11 @@ export function RevealWords({
             <motion.span
               className={`inline-block will-change-transform ${className ?? ''}`}
               variants={{
-                hidden: reduce ? { opacity: 0 } : { y: '110%', rotate: 4, opacity: 0, filter: 'blur(8px)' },
+                hidden: reduce ? { opacity: 0 } : { y: '110%', rotate: 4, opacity: 0 },
                 shown: {
                   y: '0%',
                   rotate: 0,
                   opacity: 1,
-                  filter: 'blur(0px)',
                   transition: {
                     delay: delay + index * stagger,
                     duration: 1.15,

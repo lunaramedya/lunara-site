@@ -1,11 +1,9 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { logEvent } from '../../utils/logging';
-import { getMoonPhase } from '../../utils/moonPhase';
 import { LunarDisc } from '../common/LunarDisc';
-import { Cursor } from '../fx/Cursor';
 import { Magnetic, RevealWords } from '../fx/RevealWords';
 import { startSmoothScroll, stopSmoothScroll } from '../../utils/smooth';
 
@@ -20,7 +18,6 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
   const { content } = useSiteContent();
   const { hero } = content;
   const ref = useRef<HTMLElement>(null);
-  const tonight = useMemo(() => getMoonPhase(), []);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
@@ -36,8 +33,7 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
   }, []);
 
   return (
-    <section id="hero" ref={ref} className="relative min-h-[100svh] overflow-hidden">
-      <Cursor />
+    <section id="hero" ref={ref} className="aurora relative min-h-[100svh] overflow-hidden">
       {/* Ay */}
       <motion.div
         style={{ y: moonY, rotate: moonRotate }}
@@ -49,20 +45,17 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
           <LunarDisc size="lg" priority className="w-full" />
         </motion.div>
       </motion.div>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,#08090d_92%)] lg:bg-[linear-gradient(90deg,#08090d_18%,rgba(8,9,13,0.55)_48%,transparent_72%),linear-gradient(180deg,transparent_70%,#08090d)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,#070818_92%)] lg:bg-[linear-gradient(90deg,#070818_18%,rgba(7,8,24,0.55)_48%,transparent_72%),linear-gradient(180deg,transparent_70%,#070818)]" />
 
       <motion.div style={{ opacity: fade }} className="container-x relative flex min-h-[100svh] flex-col pb-10 pt-[104px]">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2, duration: 1 }}
-          className="mono flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-[var(--color-muted)]"
+          className="mono flex items-center gap-3 text-[var(--color-muted)]"
         >
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] shadow-[0_0_12px_var(--color-primary)]" />
           <span>{hero.badge}</span>
-          <span className="flex items-center gap-2.5">
-            <LunarDisc fraction={tonight.fraction} className="w-4" />
-            Bu gece · {tonight.name} · %{Math.round(tonight.illumination * 100)}
-          </span>
         </motion.div>
 
         <div className="mt-auto pt-[46vh] sm:pt-[38vh] lg:pt-16">
@@ -105,7 +98,7 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
                 <button
                   type="button"
                   onClick={() => onOpenLeadModal()}
-                  className="group inline-flex h-14 items-center gap-3 bg-[var(--color-ink)] px-7 text-[15px] font-medium text-[#08090d] transition hover:bg-[var(--color-primary-strong)]"
+                  className="group inline-flex h-14 items-center gap-3 bg-[var(--color-primary)] px-7 text-[15px] font-medium text-[var(--color-on-primary)] transition hover:bg-[var(--color-primary-strong)]"
                 >
                   {content.cta.primary}
                   <ArrowUpRight

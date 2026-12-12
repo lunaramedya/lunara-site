@@ -26,7 +26,9 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
             transition={{ delay: index * 0.1, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               'relative flex flex-col p-8 md:p-10',
-              plan.recommended ? 'invert bg-[var(--color-bg)]' : 'border-b border-[var(--color-border)] lg:border-b-0 lg:border-r last:border-r-0',
+              plan.recommended
+                ? 'panel-moon bg-[var(--color-bg)]'
+                : 'border-b border-[var(--color-border)] lg:border-b-0 lg:border-r last:border-r-0',
             )}
           >
             <div className="flex items-center justify-between gap-3">
@@ -37,13 +39,18 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
             <p className="mt-3 min-h-[3.5rem] text-[15px] leading-7 text-[var(--color-muted)]">{plan.bestFor}</p>
 
             <div className="mt-8 flex items-baseline gap-3 border-b border-[var(--color-border)] pb-8">
-              <p className="font-display text-[3.4rem] font-medium leading-none tracking-[-0.05em] text-[var(--color-ink)]">{plan.priceTRY}</p>
-              <span className="mono text-[var(--color-muted)]">Başlangıç</span>
+              <p className="font-display text-[3.4rem] font-medium leading-none tracking-[-0.05em] text-[var(--color-ink)]">
+                {plan.priceTRY}
+              </p>
+              {plan.period ? <span className="mono text-[var(--color-muted)]">{plan.period}</span> : null}
             </div>
 
             <ul className="mt-8 flex-1 space-y-3.5">
               {plan.includes.map((line, lineIndex) => (
-                <li key={`${plan.id}-${lineIndex}`} className="grid grid-cols-[22px_1fr] text-[15px] leading-6 text-[var(--color-ink)]">
+                <li
+                  key={`${plan.id}-${lineIndex}`}
+                  className="grid grid-cols-[22px_1fr] text-[15px] leading-6 text-[var(--color-ink)]"
+                >
                   <span className="mt-[0.6em] h-px w-3 bg-[var(--color-ink)]/50" />
                   <span>{line}</span>
                 </li>
@@ -58,8 +65,8 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
               className={cn(
                 'mt-8 h-12 text-[15px] font-medium transition',
                 plan.recommended
-                  ? 'bg-[#0b0c10] text-[#ece8de] hover:bg-[#1c1e26]'
-                  : 'border border-[var(--color-border-strong)] text-[var(--color-ink)] hover:border-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[#08090d]',
+                  ? 'bg-[#120c02] text-[var(--color-bg)] hover:bg-[#2a1d06]'
+                  : 'border border-[var(--color-border-strong)] text-[var(--color-ink)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]',
               )}
             >
               Bu paketle başla

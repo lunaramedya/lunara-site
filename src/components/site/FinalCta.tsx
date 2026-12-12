@@ -16,7 +16,7 @@ export function FinalCta({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
   const rise = useTransform(scrollYProgress, [0, 1], ['38%', '0%']);
 
   return (
-    <section ref={ref} id="final-cta" className="relative overflow-hidden border-t border-[var(--color-border)]">
+    <section ref={ref} id="final-cta" className="aurora relative overflow-hidden border-t border-[var(--color-border)]">
       <div className="container-x relative z-10 pb-[34vw] pt-28 text-center md:pb-[26vw] md:pt-40">
         <p className="mono text-[var(--color-muted)]">Sıradaki adım</p>
         <h2 className="font-display mx-auto mt-8 max-w-5xl text-[clamp(2.8rem,7.4vw,7.2rem)] font-medium leading-[0.94] tracking-[-0.05em] text-[var(--color-ink)]">
@@ -36,7 +36,7 @@ export function FinalCta({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
           <button
             type="button"
             onClick={() => onOpenLeadModal()}
-            className="group mt-10 inline-flex h-14 items-center gap-6 bg-[var(--color-ink)] pl-6 pr-5 text-[16px] font-medium text-[#08090d] transition-colors hover:bg-[var(--color-primary-strong)]"
+            className="group mt-10 inline-flex h-14 items-center gap-6 bg-[var(--color-primary)] pl-6 pr-5 text-[16px] font-medium text-[var(--color-on-primary)] transition-colors hover:bg-[var(--color-primary-strong)]"
           >
             {content.cta.primary}
             <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

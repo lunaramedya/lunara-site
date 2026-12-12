@@ -49,9 +49,9 @@ const defaultLeadServiceOptions = [
 ];
 
 const planScopedServiceOptions: Record<string, string[]> = {
-  foundation: ['Başlangıç paketi', 'Büyüme paketi'],
-  demand: ['Büyüme paketi', 'Operasyon paketi'],
-  operator: ['Operasyon paketi', 'Özel kapsam'],
+  foundation: ['Web Sitesi paketi', 'Büyüme paketi'],
+  demand: ['Sosyal Medya paketi', 'Büyüme paketi'],
+  operator: ['Büyüme paketi', 'Özel kapsam'],
 };
 
 const observedSections = ['hero', 'manifesto', 'services', 'process', 'work', 'packages', 'faq', 'contact', 'final-cta'];
