@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cn } from '../../utils/cn';
+import { asset } from '../../utils/asset';
 import { shadowPath } from '../../utils/moonPhase';
 
 type LunarDiscProps = {
@@ -18,7 +19,7 @@ export function LunarDisc({ fraction = 0.5, size = 'sm', className, priority }: 
   return (
     <div className={cn('relative aspect-square select-none', className)}>
       <img
-        src={size === 'lg' ? '/moon/moon-1200.webp' : '/moon/moon-560.webp'}
+        src={asset(size === 'lg' ? 'moon/moon-1200.webp' : 'moon/moon-560.webp')}
         alt=""
         aria-hidden="true"
         draggable={false}

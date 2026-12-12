@@ -63,6 +63,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
         <p>© {year} Lunara Medya · İstanbul</p>
         <p>
           Bu gece {phase.name} · %{Math.round(phase.illumination * 100)}
+          <span className="ml-3 opacity-60">Ay fotoğrafı: NASA / LRO</span>
         </p>
         <a href="#/kvkk" className="link-line hover:text-[var(--color-ink)]">
           KVKK Aydınlatma Metni

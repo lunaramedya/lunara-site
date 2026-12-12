@@ -1,3 +1,4 @@
+import { asset } from '../../utils/asset';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useSiteContent } from '../../context/SiteContentContext';
@@ -25,7 +26,7 @@ export function Work({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
             <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#ece8de]">
               {item.image ? (
                 <img
-                  src={item.image}
+                  src={asset(item.image)}
                   alt={`${item.title} logosu`}
                   loading="lazy"
                   className="max-h-20 w-auto max-w-[56%] object-contain transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"

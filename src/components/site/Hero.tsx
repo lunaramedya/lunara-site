@@ -74,7 +74,7 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
         <div className="mt-auto pt-[46vh] sm:pt-[38vh] lg:pt-16">
           <h1 className="font-display max-w-[15ch] text-[clamp(2.9rem,8.6vw,8.2rem)] font-medium leading-[0.9] tracking-[-0.05em] text-[var(--color-ink)]">
             <Line delay={0.3}>
-              {hero.titleStart} <span className="text-[var(--color-muted)]">{hero.titleAccent}</span>
+              {hero.titleStart} <span className="serif-i text-[var(--color-primary)]">{hero.titleAccent}</span>
             </Line>
             <Line delay={0.42}>{hero.titleEnd}</Line>
           </h1>

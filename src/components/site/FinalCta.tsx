@@ -22,7 +22,7 @@ export function FinalCta({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
           className="font-display mx-auto mt-8 max-w-5xl text-[clamp(2.8rem,7.4vw,7.2rem)] font-medium leading-[0.94] tracking-[-0.05em] text-[var(--color-ink)]"
         >
-          {section.title} <span className="text-[var(--color-muted)]">{section.titleAccent}</span>
+          {section.title} <span className="serif-i text-[var(--color-primary)]">{section.titleAccent}</span>
         </motion.h2>
         <p className="mx-auto mt-8 max-w-xl text-[17px] leading-8 text-[var(--color-muted)]">{section.subtitle}</p>
         <button

@@ -41,10 +41,22 @@ export function SectionHeading({ index, badge, title, subtitle, className }: Sec
       </p>
       <div className="lg:col-span-9">
         <h2 className="font-display max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-medium leading-[1] tracking-[-0.035em] text-[var(--color-ink)]">
-          {title}
+          <AccentTitle text={title} />
         </h2>
         {subtitle ? <p className="mt-6 max-w-xl text-[17px] leading-8 text-[var(--color-muted)]">{subtitle}</p> : null}
       </div>
     </motion.div>
+  );
+}
+
+/** Başlığın son kelimesini ince serif italik yazar; dergi başlıklarındaki gibi tek vurgu. */
+function AccentTitle({ text }: { text: string }) {
+  const trimmed = text.trim();
+  const cut = trimmed.lastIndexOf(' ');
+  if (cut <= 0) return <>{trimmed}</>;
+  return (
+    <>
+      {trimmed.slice(0, cut)} <span className="serif-i text-[var(--color-primary)]">{trimmed.slice(cut + 1)}</span>
+    </>
   );
 }

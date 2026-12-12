@@ -1,10 +1,11 @@
+import { asset } from '../../utils/asset';
 import { cn } from '../../utils/cn';
 
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-3', className)}>
       <img
-        src="/lunara-logo.webp"
+        src={asset('lunara-logo.webp')}
         alt="Lunara Medya logosu"
         width={34}
         height={34}
