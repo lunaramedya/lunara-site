@@ -268,31 +268,36 @@ export const kvkkSections: LegalSection[] = [
   {
     id: 'controller',
     heading: '1. Veri sorumlusu',
-    body: '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Şirket unvanı], [Adres], [MERSİS / Vergi no]. İletişim: [KVKK başvuru e-posta adresi].',
+    body: '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu Lunara Medya’dır. Şirket kuruluşu tamamlandığında unvan, adres ve sicil bilgileri bu metne eklenecektir. KVKK ile ilgili her talep için: lunaramedya@gmail.com.',
   },
   {
     id: 'data',
     heading: '2. İşlenen kişisel veriler',
-    body: 'Web sitemizdeki formlar aracılığıyla paylaştığınız ad soyad, telefon, e-posta, firma adı, Instagram hesabı ve mesaj içeriği ile site kullanımına ilişkin teknik kayıtlar. [Gerekirse güncellenecek]',
+    body: 'Web sitemizdeki formlar aracılığıyla paylaştığınız ad soyad, telefon, e-posta, işletme adı, Instagram hesabı veya web sitesi ve mesaj içeriği; ayrıca güvenlik ve site kullanımına ilişkin teknik kayıtlar (IP adresi, tarayıcı bilgisi, ziyaret edilen bölüm).',
   },
   {
     id: 'purpose',
     heading: '3. İşleme amaçları',
-    body: 'Talebinize dönüş yapmak, teklif hazırlamak, hizmet sözleşmesi öncesi görüşmeleri yürütmek ve sitenin güvenliğini sağlamak. [Hukuki danışmanla netleştirilecek]',
+    body: 'Talebinize dönüş yapmak, teklif hazırlamak, hizmet sözleşmesi öncesi görüşmeleri yürütmek, sitenin güvenliğini sağlamak ve kötüye kullanımı önlemek.',
   },
   {
     id: 'basis',
     heading: '4. Hukuki sebep ve toplama yöntemi',
-    body: 'Veriler, web sitesindeki formlar ve iletişim kanalları üzerinden elektronik ortamda toplanır; KVKK m.5/2 kapsamındaki [ilgili hukuki sebepler] dayanak alınır.',
+    body: 'Veriler, web sitesindeki formlar ve iletişim kanalları üzerinden elektronik ortamda toplanır. Dayanak, KVKK m.5/2-c (bir sözleşmenin kurulmasıyla doğrudan ilgili olması) ve m.5/2-f (temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaatimiz) hükümleridir.',
   },
   {
     id: 'transfer',
     heading: '5. Aktarım',
-    body: 'Veriler, hizmet aldığımız barındırma, e-posta ve veri tabanı sağlayıcılarıyla [sağlayıcı adları ve ülkeleri] paylaşılabilir. [Yurt dışı aktarım durumu netleştirilecek]',
+    body: 'Verileriniz satılmaz ve pazarlama amacıyla üçüncü kişilerle paylaşılmaz. Siteyi ve formu çalıştırmak için kullandığımız barındırma (Vercel), e-posta (Google) ve veri tabanı (Neon) hizmet sağlayıcılarının sunucularında saklanır; bu sunucular yurt dışında bulunabilir.',
+  },
+  {
+    id: 'retention',
+    heading: '6. Saklama süresi',
+    body: 'Form kayıtları, talebinizle ilgili görüşme sona erdikten sonra en geç 2 yıl saklanır, ardından silinir. Daha erken silinmesini istediğinizde talebinizi aşağıdaki adrese iletebilirsiniz.',
   },
   {
     id: 'rights',
-    heading: '6. Haklarınız',
-    body: 'KVKK m.11 kapsamındaki haklarınızı kullanmak için [başvuru kanalı] üzerinden bize ulaşabilirsiniz.',
+    heading: '7. Haklarınız',
+    body: 'KVKK m.11 kapsamında verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme ve itiraz etme haklarına sahipsiniz. Taleplerinizi lunaramedya@gmail.com adresine yazabilirsiniz; en geç 30 gün içinde yanıtlarız.',
   },
 ];

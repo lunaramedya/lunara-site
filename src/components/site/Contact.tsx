@@ -22,6 +22,7 @@ type FormValues = {
   creatorSupportNeeded: string;
   message: string;
   kvkk: boolean;
+  website: string;
 };
 
 const defaults: FormValues = {
@@ -37,6 +38,7 @@ const defaults: FormValues = {
   creatorSupportNeeded: '',
   message: '',
   kvkk: false,
+  website: '',
 };
 
 const fieldClass =
@@ -60,7 +62,13 @@ function FloatingField({
   return (
     <div className="space-y-1">
       <div className="relative">
-        <input id={id} type={type} placeholder={label} className={cn(fieldClass, error && 'border-[var(--color-danger)]')} {...register(id, rules)} />
+        <input
+          id={id}
+          type={type}
+          placeholder={label}
+          className={cn(fieldClass, error && 'border-[var(--color-danger)]')}
+          {...register(id, rules)}
+        />
         <label
           htmlFor={id}
           className="mono pointer-events-none absolute left-0 top-1 text-[var(--color-muted)] transition-all peer-placeholder-shown:top-6 peer-placeholder-shown:text-[15px] peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:font-normal peer-focus:top-1 peer-focus:text-[11.5px] peer-focus:uppercase peer-focus:tracking-[0.08em] peer-focus:text-[var(--color-primary)]"
@@ -92,7 +100,12 @@ function ChipGroup({
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option} className="cursor-pointer">
-            <input type="radio" value={option} className="peer sr-only" {...register(name, { required: 'Lütfen bir seçim yapın.' })} />
+            <input
+              type="radio"
+              value={option}
+              className="peer sr-only"
+              {...register(name, { required: 'Lütfen bir seçim yapın.' })}
+            />
             <span className="inline-block border border-[var(--color-border)] px-4 py-2 text-[14px] text-[var(--color-muted)] transition peer-checked:border-[var(--color-primary)] peer-checked:bg-[var(--color-primary)] peer-checked:text-[var(--color-on-primary)] peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
               {option}
             </span>
@@ -171,10 +184,16 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
                   onClick={() => logEvent({ eventType: 'cta', eventName: 'contact_channel_click', metadata: { channel: label } })}
                   className="group grid grid-cols-[28px_110px_1fr_auto] items-center gap-3 py-5"
                 >
-                  <Icon size={16} className="text-[var(--color-muted)] transition-colors group-hover:text-[var(--color-primary)]" />
+                  <Icon
+                    size={16}
+                    className="text-[var(--color-muted)] transition-colors group-hover:text-[var(--color-primary)]"
+                  />
                   <span className="mono text-[var(--color-muted)]">{label}</span>
                   <span className="truncate text-[16px] text-[var(--color-ink)]">{value}</span>
-                  <ArrowUpRight size={16} className="text-[var(--color-muted)] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-ink)]" />
+                  <ArrowUpRight
+                    size={16}
+                    className="text-[var(--color-muted)] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-ink)]"
+                  />
                 </a>
               </li>
             ))}
@@ -192,27 +211,95 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           )}
         >
           <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-            <FloatingField id="name" label="Ad Soyad" register={register} error={errors.name} rules={{ required: 'Ad soyad zorunludur.', minLength: { value: 2, message: 'En az 2 karakter.' } }} />
-            <FloatingField id="company" label="İşletme adı" register={register} error={errors.company} rules={{ required: 'İşletme adı zorunludur.', minLength: { value: 2, message: 'En az 2 karakter.' } }} />
-            <FloatingField id="phone" type="tel" label="Telefon" register={register} error={errors.phone} rules={{ required: 'Telefon zorunludur.', minLength: { value: 10, message: 'Telefon en az 10 karakter olmalı.' } }} />
+            <FloatingField
+              id="name"
+              label="Ad Soyad"
+              register={register}
+              error={errors.name}
+              rules={{
+                required: 'Ad soyad zorunludur.',
+                minLength: { value: 2, message: 'En az 2 karakter.' },
+                maxLength: { value: 120, message: 'En fazla 120 karakter.' },
+              }}
+            />
+            <FloatingField
+              id="company"
+              label="İşletme adı"
+              register={register}
+              error={errors.company}
+              rules={{
+                required: 'İşletme adı zorunludur.',
+                minLength: { value: 2, message: 'En az 2 karakter.' },
+                maxLength: { value: 160, message: 'En fazla 160 karakter.' },
+              }}
+            />
+            <FloatingField
+              id="phone"
+              type="tel"
+              label="Telefon"
+              register={register}
+              error={errors.phone}
+              rules={{
+                required: 'Telefon zorunludur.',
+                pattern: { value: /^(?=(?:\D*\d){10})[0-9+()\s.-]{10,20}$/, message: 'Geçerli bir telefon numarası girin.' },
+              }}
+            />
             <FloatingField
               id="email"
               type="email"
               label="E-posta"
               register={register}
               error={errors.email}
-              rules={{ required: 'E-posta zorunludur.', pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Geçerli bir e-posta girin.' } }}
+              rules={{
+                required: 'E-posta zorunludur.',
+                maxLength: { value: 160, message: 'En fazla 160 karakter.' },
+                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Geçerli bir e-posta girin.' },
+              }}
             />
             <div className="sm:col-span-2">
-              <FloatingField id="instagram" label="Instagram hesabı veya web siteniz" register={register} error={errors.instagram} rules={{ required: 'Bu alan zorunludur.', minLength: { value: 2, message: 'En az 2 karakter.' } }} />
+              <FloatingField
+                id="instagram"
+                label="Instagram hesabı veya web siteniz"
+                register={register}
+                error={errors.instagram}
+                rules={{
+                  required: 'Bu alan zorunludur.',
+                  minLength: { value: 2, message: 'En az 2 karakter.' },
+                  maxLength: { value: 200, message: 'En fazla 200 karakter.' },
+                }}
+              />
             </div>
           </div>
 
           <ChipGroup name="sector" label="Sektörünüz" options={options.sectorOptions} register={register} error={errors.sector} />
-          <ChipGroup name="interestedService" label="Neye ihtiyacınız var?" options={options.serviceOptions} register={register} error={errors.interestedService} />
-          <ChipGroup name="monthlyAdBudget" label="Aylık reklam bütçeniz" options={options.budgetOptions} register={register} error={errors.monthlyAdBudget} />
-          <ChipGroup name="primaryGoal" label="Öncelikli hedefiniz" options={options.goalOptions} register={register} error={errors.primaryGoal} />
-          <ChipGroup name="creatorSupportNeeded" label="Video / içerik üretimi desteği ister misiniz?" options={options.creatorSupportOptions} register={register} error={errors.creatorSupportNeeded} />
+          <ChipGroup
+            name="interestedService"
+            label="Neye ihtiyacınız var?"
+            options={options.serviceOptions}
+            register={register}
+            error={errors.interestedService}
+          />
+          <ChipGroup
+            name="monthlyAdBudget"
+            label="Aylık reklam bütçeniz"
+            options={options.budgetOptions}
+            register={register}
+            error={errors.monthlyAdBudget}
+          />
+          <ChipGroup
+            name="primaryGoal"
+            label="Öncelikli hedefiniz"
+            options={options.goalOptions}
+            register={register}
+            error={errors.primaryGoal}
+          />
+          <ChipGroup
+            name="creatorSupportNeeded"
+            label="Video / içerik üretimi desteği ister misiniz?"
+            options={options.creatorSupportOptions}
+            register={register}
+            error={errors.creatorSupportNeeded}
+          />
 
           <div className="space-y-1">
             <label htmlFor="message" className="mono text-[var(--color-muted)]">
@@ -225,22 +312,41 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
                 'mt-2 w-full resize-y border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 py-3 text-[16px] leading-7 text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none',
                 errors.message && 'border-[var(--color-danger)]',
               )}
-              {...register('message', { required: 'Mesaj zorunludur.', minLength: { value: 10, message: 'En az 10 karakter yazın.' } })}
+              {...register('message', {
+                required: 'Mesaj zorunludur.',
+                minLength: { value: 10, message: 'En az 10 karakter yazın.' },
+                maxLength: { value: 3000, message: 'En fazla 3000 karakter yazabilirsiniz.' },
+              })}
             />
             {errors.message?.message ? <p className="text-xs text-[var(--color-danger)]">{errors.message.message}</p> : null}
           </div>
 
           <div className="space-y-1">
             <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-[var(--color-muted)]">
-              <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-primary)]" {...register('kvkk', { required: 'Devam etmek için aydınlatma metnini okuduğunuzu onaylayın.' })} />
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-[var(--color-primary)]"
+                {...register('kvkk', { required: 'Devam etmek için aydınlatma metnini okuduğunuzu onaylayın.' })}
+              />
               <span>
-                <a href="#/kvkk" target="_blank" rel="noreferrer" className="text-[var(--color-ink)] underline decoration-[var(--color-primary)] underline-offset-4">
+                <a
+                  href="#/kvkk"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--color-ink)] underline decoration-[var(--color-primary)] underline-offset-4"
+                >
                   KVKK Aydınlatma Metni
                 </a>
                 ’ni okudum; bilgilerimin talebime dönüş yapılması amacıyla işlenmesini anladım.
               </span>
             </label>
             {errors.kvkk?.message ? <p className="text-xs text-[var(--color-danger)]">{errors.kvkk.message}</p> : null}
+          </div>
+
+          {/* Botlar için tuzak alan: gerçek ziyaretçiler görmez ve doldurmaz. */}
+          <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label htmlFor="contact-website">Web sitesi</label>
+            <input id="contact-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
           </div>
 
           <button
@@ -254,7 +360,13 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
         </motion.form>
       </div>
 
-      <Toast open={toast.open} type={toast.type} title={toast.title} message={toast.message} onClose={() => setToast((t) => ({ ...t, open: false }))} />
+      <Toast
+        open={toast.open}
+        type={toast.type}
+        title={toast.title}
+        message={toast.message}
+        onClose={() => setToast((t) => ({ ...t, open: false }))}
+      />
     </Section>
   );
 }

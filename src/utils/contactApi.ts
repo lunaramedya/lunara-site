@@ -1,6 +1,7 @@
 type BasePayload = {
   name: string;
   phone: string;
+  website?: string;
 };
 
 export type ContactApiPayload =

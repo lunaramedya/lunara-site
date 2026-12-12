@@ -28,6 +28,7 @@ type LeadFormValues = {
   name: string;
   phone: string;
   service: string;
+  website: string;
 };
 
 type LeadSource = 'package_card' | 'generic_cta';
@@ -67,7 +68,7 @@ function readPage(): Page {
   if (hash.startsWith('#/kvkk')) return 'kvkk';
   return 'site';
 }
-const defaultLeadValues: LeadFormValues = { name: '', phone: '', service: '' };
+const defaultLeadValues: LeadFormValues = { name: '', phone: '', service: '', website: '' };
 const defaultToastState: ToastState = { open: false, type: 'success', title: '', message: '' };
 
 function getLeadServiceOptions(plan: PricingPlan | null): string[] {
@@ -203,6 +204,7 @@ function App() {
         name: values.name,
         phone: values.phone,
         service: values.service,
+        website: values.website,
         planId: selectedPlan?.id,
         planName: selectedPlan?.name,
         planPrice: selectedPlan?.priceTRY,
@@ -276,7 +278,11 @@ function App() {
             label="Ad Soyad"
             placeholder="Adınız Soyadınız"
             error={errors.name?.message}
-            {...register('name', { required: 'Ad soyad zorunludur.' })}
+            {...register('name', {
+              required: 'Ad soyad zorunludur.',
+              minLength: { value: 2, message: 'En az 2 karakter.' },
+              maxLength: { value: 120, message: 'En fazla 120 karakter.' },
+            })}
           />
 
           <Input
@@ -286,9 +292,9 @@ function App() {
             error={errors.phone?.message}
             {...register('phone', {
               required: 'Telefon zorunludur.',
-              minLength: {
-                value: 10,
-                message: 'Telefon numarası en az 10 karakter olmalı.',
+              pattern: {
+                value: /^(?=(?:\D*\d){10})[0-9+()\s.-]{10,20}$/,
+                message: 'Geçerli bir telefon numarası girin.',
               },
             })}
           />
@@ -321,6 +327,24 @@ function App() {
             </select>
             {errors.service?.message ? <p className="text-xs text-[var(--color-danger)]">{errors.service.message}</p> : null}
           </div>
+
+          <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label htmlFor="lead-website">Web sitesi</label>
+            <input id="lead-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
+          </div>
+
+          <p className="text-xs leading-5 text-[var(--color-muted)]">
+            Bilgileriniz yalnızca size dönüş yapmak için kullanılır. Ayrıntılar{' '}
+            <a
+              href="#/kvkk"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[var(--color-ink)] underline decoration-[var(--color-primary)] underline-offset-4"
+            >
+              KVKK Aydınlatma Metni
+            </a>
+            ’nde.
+          </p>
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Gönderiliyor...' : 'Beni arayın'}

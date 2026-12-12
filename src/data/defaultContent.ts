@@ -93,7 +93,7 @@ export const defaultContent = {
   },
   kvkkPage: {
     title: 'KVKK Aydınlatma Metni',
-    note: 'Bu metin taslaktır. Köşeli parantez içindeki alanlar şirket bilgileri netleştiğinde doldurulacaktır.',
+    note: 'Son güncelleme: Aralık 2026. Şirket kuruluşu tamamlandığında sicil bilgileri eklenecektir.',
   },
   footer: {
     description:

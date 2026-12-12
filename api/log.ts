@@ -14,9 +14,22 @@ type ResponseLike = {
   end: () => void;
 };
 
+const MAX_BODY_BYTES = 8_000;
+const MAX_METADATA_CHARS = 2_000;
+const NAME_PATTERN = /^[a-z0-9_:.-]{1,64}$/i;
+
+function shortText(value: unknown, max: number) {
+  return typeof value === 'string' && value.length > 0 ? value.slice(0, max) : undefined;
+}
+
 async function readJsonBody(request: AsyncIterable<Uint8Array>) {
   const chunks: Uint8Array[] = [];
+  let size = 0;
   for await (const chunk of request) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      throw new Error('BODY_TOO_LARGE');
+    }
     chunks.push(chunk);
   }
   if (!chunks.length) {
@@ -54,28 +67,40 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
       metadata?: unknown;
     };
 
-    if (!data.eventType || !data.eventName) {
-      res.status(400).json({ ok: false, message: 'Log alanları eksik.' });
+    if (
+      typeof data.eventType !== 'string' ||
+      typeof data.eventName !== 'string' ||
+      !NAME_PATTERN.test(data.eventType) ||
+      !NAME_PATTERN.test(data.eventName)
+    ) {
+      res.status(400).json({ ok: false, message: 'Log alanları eksik veya hatalı.' });
       return;
+    }
+
+    let metadata: unknown = null;
+    if (data.metadata !== undefined && data.metadata !== null) {
+      const serialized = JSON.stringify(data.metadata);
+      if (typeof data.metadata !== 'object' || serialized.length > MAX_METADATA_CHARS) {
+        res.status(400).json({ ok: false, message: 'Log verisi çok büyük.' });
+        return;
+      }
+      metadata = data.metadata;
     }
 
     const meta = getRequestMeta(req);
     await insertEventLog(process.env, {
       eventType: data.eventType,
       eventName: data.eventName,
-      page: data.page,
-      sessionId: data.sessionId,
-      metadata: data.metadata,
+      page: shortText(data.page, 300),
+      sessionId: shortText(data.sessionId, 80),
+      metadata,
       ip: meta.ip ?? null,
-      userAgent: meta.userAgent ?? null,
-      referrer: meta.referrer ?? null,
+      userAgent: shortText(meta.userAgent, 400) ?? null,
+      referrer: shortText(meta.referrer, 400) ?? null,
     });
 
     res.status(200).json({ ok: true });
-  } catch (error) {
-    res.status(500).json({
-      ok: false,
-      message: error instanceof Error ? error.message : 'Log kaydı yapılamadı.',
-    });
+  } catch {
+    res.status(500).json({ ok: false, message: 'Log kaydı yapılamadı.' });
   }
 }
