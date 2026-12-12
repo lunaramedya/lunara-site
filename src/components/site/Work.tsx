@@ -50,7 +50,9 @@ export function Work({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
                     ['Ne yaptık', 'changed'],
                     ['Sonuç', 'impact'],
                   ] as const
-                ).map(([label, key]) => (
+                )
+                  .filter(([, key]) => Boolean(item[key]))
+                  .map(([label, key]) => (
                   <div key={key} className="grid grid-cols-[88px_1fr] gap-3">
                     <dt className="font-medium text-[var(--color-ink)]/80">{label}</dt>
                     <dd className="text-[var(--color-muted)]">

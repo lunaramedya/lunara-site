@@ -30,7 +30,7 @@ export type CaseStudy = {
   category: string;
   challenge: string;
   changed: string;
-  impact: string;
+  impact?: string;
   image?: string;
   monogram?: string;
 };

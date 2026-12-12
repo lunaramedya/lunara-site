@@ -142,7 +142,6 @@ export const caseStudies: CaseStudy[] = [
     category: 'Eğitim',
     challenge: '[Doldurulacak: Fabrika Eğitim Akademi için çözdüğümüz problem]',
     changed: '[Doldurulacak: neler yaptık — web, sosyal medya, reklam?]',
-    impact: '[Doldurulacak: ortaya çıkan sonuç, uydurma rakam olmadan]',
     monogram: 'FEA',
   },
 ];
