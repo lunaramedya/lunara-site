@@ -141,12 +141,12 @@ export const pricingPlans: PricingPlan[] = [
   {
     id: 'foundation',
     name: 'Web Sitesi',
-    priceTRY: '7.500 ₺',
+    priceTRY: '15.000 ₺',
     period: 'tek sefer',
     badge: 'İlk adım',
     bestFor: 'İnternette düzgün bir vitrini olmayan, hızlıca yayına çıkmak isteyen işletmeler.',
     description: 'Mobil uyumlu, hızlı ve müşteriyi WhatsApp’a yönlendiren bir web sitesi kurar.',
-    outcome: 'İlk 3 ay bakım bizden. Sonrasında bakım ve barındırma aylık 1.000 ₺.',
+    outcome: 'Yayından sonra bakım ve barındırma aylık 2.000 ₺.',
     includes: [
       '5 sayfaya kadar mobil uyumlu site',
       'WhatsApp, arama ve form butonları',
@@ -159,7 +159,7 @@ export const pricingPlans: PricingPlan[] = [
     name: 'Sosyal Medya',
     priceTRY: '9.900 ₺',
     period: '/ ay',
-    badge: 'En çok tercih edilen',
+    badge: 'Instagram yönetimi',
     bestFor: 'Instagram’ı düzenli ve özenli yürüsün isteyen yerel işletmeler.',
     description: 'Hesabı içerik planından çekime kadar her ay biz yönetiriz.',
     outcome: 'En az 3 ay çalışırız. Çekimler İstanbul içinde yerinde yapılır.',
@@ -169,22 +169,38 @@ export const pricingPlans: PricingPlan[] = [
       'İçerik takvimi ve metinler',
       'Aylık kısa durum raporu',
     ],
+  },
+  {
+    id: 'ads',
+    name: 'Reklam Yönetimi',
+    priceTRY: '20.000 ₺',
+    period: '/ ay',
+    badge: 'Meta reklamları',
+    bestFor: 'Instagram ve Facebook reklamlarıyla düzenli yeni müşteri bulmak isteyen işletmeler.',
+    description: 'Meta reklamlarını kurar, her hafta takip eder ve bütçeyi en iyi çalışan reklama kaydırırız.',
+    outcome: 'Reklam bütçesi hariçtir, Meta’ya doğrudan ödenir.',
+    includes: [
+      'Meta reklam hesabı kurulumu ve yönetimi',
+      'Hedef kitle ve kreatif testleri',
+      'Reklam metinleri ve görselleri',
+      'Aylık reklam raporu ve görüşme',
+    ],
     recommended: true,
   },
   {
     id: 'operator',
-    name: 'Büyüme',
-    priceTRY: '14.900 ₺',
+    name: 'Web + Reklam',
+    priceTRY: '25.000 ₺',
     period: '/ ay',
-    badge: 'Sosyal medya + reklam',
-    bestFor: 'Sosyal medyanın yanında Meta reklamlarıyla yeni müşteri de bulmak isteyenler.',
-    description: 'Sosyal medya yönetimine Instagram ve Facebook reklam yönetimini ekler.',
-    outcome: 'Reklam bütçesi hariçtir. Web sitesi bu pakette yarı fiyatına kurulur.',
+    badge: 'Site kurulumu 12.000 ₺',
+    bestFor: 'Hem yeni bir siteye hem de o siteye müşteri getirecek reklamlara ihtiyacı olanlar.',
+    description: 'Web sitesini kurar, reklamları yönetir ve gelen müşteriyi siteye ve WhatsApp’a bağlarız.',
+    outcome: 'Site kurulumu bir kez 12.000 ₺. Aylık ücrete reklam yönetimi ve site bakımı dahil, reklam bütçesi hariç.',
     includes: [
-      'Sosyal Medya paketindeki her şey',
-      'Meta reklam kurulumu ve yönetimi',
-      'Hedef kitle ve kreatif testleri',
-      'Aylık reklam raporu ve görüşme',
+      'Web Sitesi paketindeki her şey',
+      'Reklam Yönetimi paketindeki her şey',
+      'Site bakımı ve barındırma',
+      'Reklamdan gelen talepleri siteye ve WhatsApp’a bağlama',
     ],
   },
 ];
@@ -200,13 +216,13 @@ export const faqs: FaqItem[] = [
     id: 'f2',
     question: 'Sosyal medya yönetimi aylık ne kadar?',
     answer:
-      'Sosyal Medya paketimiz aylık 9.900 ₺. Ayda 8 paylaşım, 4 Reels, yerinde çekim ve içerik takvimi dahil. Meta reklam yönetimi de isterseniz Büyüme paketi aylık 14.900 ₺; reklam bütçesi buna dahil değil.',
+      'Sosyal Medya paketimiz aylık 9.900 ₺. Ayda 8 paylaşım, 4 Reels, yerinde çekim ve içerik takvimi dahil. Meta reklam yönetimi ayrı bir paket ve aylık 20.000 ₺; reklam bütçesi buna dahil değil.',
   },
   {
     id: 'f3',
     question: 'Web sitesi yaptırmak ne kadar tutar?',
     answer:
-      '5 sayfaya kadar mobil uyumlu bir web sitesi 7.500 ₺. İlk 3 ay bakım bizden, sonrasında bakım ve barındırma aylık 1.000 ₺. Büyüme paketiyle çalışırsanız site yarı fiyatına kurulur.',
+      '5 sayfaya kadar mobil uyumlu bir web sitesi 15.000 ₺, sonrasında bakım ve barındırma aylık 2.000 ₺. Web + Reklam paketiyle çalışırsanız site kurulumu 12.000 ₺, aylık 25.000 ₺ ücrete reklam yönetimi ve site bakımı dahil olur.',
   },
   {
     id: 'f4',
@@ -234,7 +250,7 @@ export const faqs: FaqItem[] = [
     id: 'f8',
     question: 'Fiyatlar nasıl netleşiyor?',
     answer:
-      'Sitedeki fiyatlar başlangıç fiyatlarıdır. Ek sayfa, e-ticaret ya da daha fazla içerik gerekirse kısa bir görüşmeden sonra net teklif veririz.',
+      'Sitedeki fiyatlar başlangıç fiyatlarıdır. İlk 5 işletmeye %30 açılış indirimi uyguluyoruz. Ek sayfa, e-ticaret ya da daha fazla içerik gerekirse kısa bir görüşmeden sonra net teklif veririz.',
   },
 ];
 

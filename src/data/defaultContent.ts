@@ -40,8 +40,7 @@ export const defaultContent = {
   },
   manifesto: {
     badge: 'Neden Lunara',
-    text:
-      'Çoğu işletme reklama para verir ama müşteriyi karşılayacak bir site, net bir teklif ve takip eden bir süreç kurmaz. Biz bu parçaları tek bir sistemde birleştiriyoruz.',
+    text: 'Çoğu işletme reklama para verir ama müşteriyi karşılayacak bir site, net bir teklif ve takip eden bir süreç kurmaz. Biz bu parçaları tek bir sistemde birleştiriyoruz.',
   },
   servicesSection: {
     badge: 'Hizmetler',
@@ -66,8 +65,8 @@ export const defaultContent = {
   packagesSection: {
     badge: 'Paketler',
     title: 'Sade, anlaşılır fiyatlar.',
-    subtitle:
-      'Küçük işletmeler için üç net paket. Hangisinin size uyduğunu kısa bir görüşmede birlikte seçeriz.',
+    subtitle: 'Küçük işletmeler için dört net paket. Hangisinin size uyduğunu kısa bir görüşmede birlikte seçeriz.',
+    offer: 'İlk 5 işletmeye %30 açılış indirimi',
     footnote: 'Reklam bütçesi paket ücretine dahil değildir, Meta’ya ayrıca ödenir.',
   },
   faqSection: {
@@ -88,13 +87,7 @@ export const defaultContent = {
   contactFormOptions: {
     sectorOptions: ['Yeme-İçme', 'Güzellik / Bakım', 'Sağlık / Klinik', 'Eğitim', 'Otomotiv', 'Hizmet', 'Perakende', 'Diğer'],
     serviceOptions: ['Web Sitesi', 'Performans Reklamı', 'Sosyal Medya', 'Reels & İçerik', 'Yazılım & Otomasyon', 'Hepsi'],
-    budgetOptions: [
-      'Henüz belirlenmedi',
-      '15.000 TL altı',
-      '15.000 - 30.000 TL',
-      '30.000 - 60.000 TL',
-      '60.000 TL ve üzeri',
-    ],
+    budgetOptions: ['Henüz belirlenmedi', '15.000 TL altı', '15.000 - 30.000 TL', '30.000 - 60.000 TL', '60.000 TL ve üzeri'],
     goalOptions: ['Daha fazla müşteri', 'Daha fazla randevu', 'Satışları artırmak', 'Marka bilinirliği'],
     creatorSupportOptions: ['Evet', 'Hayır', 'Birlikte karar verelim'],
   },

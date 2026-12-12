@@ -49,9 +49,10 @@ const defaultLeadServiceOptions = [
 ];
 
 const planScopedServiceOptions: Record<string, string[]> = {
-  foundation: ['Web Sitesi paketi', 'Büyüme paketi'],
-  demand: ['Sosyal Medya paketi', 'Büyüme paketi'],
-  operator: ['Büyüme paketi', 'Özel kapsam'],
+  foundation: ['Web Sitesi paketi', 'Web + Reklam paketi'],
+  demand: ['Sosyal Medya paketi', 'Reklam Yönetimi paketi'],
+  ads: ['Reklam Yönetimi paketi', 'Web + Reklam paketi'],
+  operator: ['Web + Reklam paketi', 'Özel kapsam'],
 };
 
 const observedSections = ['hero', 'manifesto', 'services', 'process', 'work', 'packages', 'faq', 'contact', 'final-cta'];
@@ -83,11 +84,7 @@ function isPricingPlan(value: unknown): value is PricingPlan {
   }
 
   const data = value as Partial<PricingPlan>;
-  return (
-    typeof data.id === 'string' &&
-    typeof data.name === 'string' &&
-    typeof data.priceTRY === 'string'
-  );
+  return typeof data.id === 'string' && typeof data.name === 'string' && typeof data.priceTRY === 'string';
 }
 
 function App() {

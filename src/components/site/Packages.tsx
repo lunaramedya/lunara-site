@@ -16,7 +16,14 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
     <Section id="packages">
       <SectionHeading index="05" badge={section.badge} title={section.title} subtitle={section.subtitle} />
 
-      <div className="grid border-y border-[var(--color-border-strong)] lg:grid-cols-3">
+      {section.offer ? (
+        <div className="mb-8 flex items-center gap-3 rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-5 py-3 text-[15px] text-[var(--color-ink)] sm:w-fit">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-primary)] shadow-[0_0_12px_var(--color-primary)]" />
+          {section.offer}
+        </div>
+      ) : null}
+
+      <div className="grid gap-px border-y border-[var(--color-border-strong)] bg-[var(--color-border)] md:grid-cols-2 xl:grid-cols-4">
         {content.pricingPlans.map((plan, index) => (
           <motion.article
             key={plan.id}
@@ -25,10 +32,8 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
             viewport={{ once: true, margin: '-60px' }}
             transition={{ delay: index * 0.1, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative flex flex-col p-8 md:p-10',
-              plan.recommended
-                ? 'panel-moon bg-[var(--color-bg)]'
-                : 'border-b border-[var(--color-border)] lg:border-b-0 lg:border-r last:border-r-0',
+              'relative flex flex-col p-8 md:p-10 xl:p-8',
+              plan.recommended ? 'panel-moon bg-[var(--color-bg)]' : 'bg-[var(--color-bg)]',
             )}
           >
             <div className="flex items-center justify-between gap-3">
@@ -38,8 +43,8 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
             <h3 className="font-display mt-10 text-[2rem] font-medium tracking-[-0.03em] text-[var(--color-ink)]">{plan.name}</h3>
             <p className="mt-3 min-h-[3.5rem] text-[15px] leading-7 text-[var(--color-muted)]">{plan.bestFor}</p>
 
-            <div className="mt-8 flex items-baseline gap-3 border-b border-[var(--color-border)] pb-8">
-              <p className="font-display text-[3.4rem] font-medium leading-none tracking-[-0.05em] text-[var(--color-ink)]">
+            <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[var(--color-border)] pb-8">
+              <p className="font-display text-[3rem] font-medium leading-none xl:text-[2.6rem] tracking-[-0.05em] text-[var(--color-ink)]">
                 {plan.priceTRY}
               </p>
               {plan.period ? <span className="mono text-[var(--color-muted)]">{plan.period}</span> : null}
