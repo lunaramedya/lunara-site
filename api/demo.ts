@@ -1,0 +1,91 @@
+// Herkese açık demo sayfası: /d/<token> ve fotoğrafları /d/<token>/foto/<n>
+// Token tahmin edilemez; sayfa arama motorlarına kapalıdır.
+import { runQuery as dbQuery } from '../server/db.js';
+import { getQuery, sendHtml, type ApiRequest, type ApiResponse } from '../server/http.js';
+import { defaultDemoConfig, renderDemoHtml, type DemoConfig } from '../server/hunter/demo.js';
+import { fetchPlacePhoto, type PlaceDetails } from '../server/hunter/places.js';
+import { ensureHunterSchema } from '../server/hunter/schema.js';
+import { recordDemoView } from '../server/hunter/service.js';
+import { getHunterSettings } from '../server/hunter/settings.js';
+
+const runQuery = (env: Record<string, string | undefined>, sql: string, values: unknown[] = []) => dbQuery(env, sql, values) as Promise<Record<string, any>[]>;
+
+function notFound(res: ApiResponse) {
+  sendHtml(
+    res,
+    404,
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bulunamadı</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>Bu önizleme bulunamadı</h1><p>Bağlantının süresi dolmuş ya da kaldırılmış olabilir.</p><p><a href="/">Lunara Medya</a></p></body>`,
+  );
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).end();
+    return;
+  }
+  const q = getQuery(req);
+  const token = q.get('t') ?? '';
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) {
+    notFound(res);
+    return;
+  }
+  try {
+    await ensureHunterSchema(process.env);
+    const rows = await runQuery(process.env, 'SELECT * FROM hunter_businesses WHERE demo_token = $1 AND opted_out = false LIMIT 1', [token]);
+    const b = rows[0];
+    if (!b) {
+      notFound(res);
+      return;
+    }
+    const details = (b.details ?? null) as PlaceDetails | null;
+
+    const photo = q.get('photo');
+    if (photo !== null) {
+      const index = Number(photo);
+      const ref = details?.photos?.[index];
+      if (!Number.isInteger(index) || !ref) {
+        res.status(404).end();
+        return;
+      }
+      const { type, buffer } = await fetchPlacePhoto(process.env, ref.name, Number(q.get('w') ?? 1200));
+      res.setHeader('Content-Type', type);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+      res.setHeader('X-Robots-Tag', 'noindex');
+      res.status(200).send(buffer);
+      return;
+    }
+
+    const settings = await getHunterSettings(process.env);
+    const business = {
+      name: b.name,
+      category: b.category,
+      address: b.address,
+      district: b.district,
+      phone: b.phone,
+      googleMapsUri: b.google_maps_uri,
+      rating: b.rating === null ? null : Number(b.rating),
+      reviewCount: b.review_count,
+      instagram: b.instagram,
+      lat: b.lat,
+      lng: b.lng,
+    };
+    const config = (b.demo_config ?? defaultDemoConfig(business, b.types ?? [])) as DemoConfig;
+    const html = renderDemoHtml({
+      business,
+      details,
+      config,
+      token,
+      agency: { brandName: settings.agency.brandName, website: settings.agency.website, phone: settings.agency.phone, email: settings.agency.email },
+    });
+    if (q.get('onizleme') !== '1') {
+      await recordDemoView(process.env, token).catch(() => undefined);
+    }
+    sendHtml(res, 200, html, {
+      'Cache-Control': 'private, no-store',
+      'Content-Security-Policy':
+        "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'",
+    });
+  } catch {
+    sendHtml(res, 500, '<!doctype html><meta charset="utf-8"><p style="font-family:system-ui;padding:40px">Önizleme şu an açılamadı. Lütfen biraz sonra tekrar deneyin.</p>');
+  }
+}

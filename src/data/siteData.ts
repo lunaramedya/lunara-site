@@ -296,8 +296,14 @@ export const kvkkSections: LegalSection[] = [
     body: 'Form kayıtları, talebinizle ilgili görüşme sona erdikten sonra en geç 2 yıl saklanır, ardından silinir. Daha erken silinmesini istediğinizde talebinizi aşağıdaki adrese iletebilirsiniz.',
   },
   {
+    id: 'outreach',
+    heading: '7. İşletmelere yönelik tanıtım iletişimi',
+    body:
+      'Hizmetlerimizi tanıtmak için işletmelerin Google Haritalar ve kendi web sitelerinde herkese açık paylaştığı iş iletişim bilgilerini (işletme adı, adres, iş telefonu, iş e-postası, Instagram hesabı) kullanabilir, bu bilgilerle işletmeye özel bir tasarım önizlemesi hazırlayabiliriz. Her iletide ret bağlantısı bulunur; ret talebi kaydedilir ve bir daha ileti gönderilmez.',
+  },
+  {
     id: 'rights',
-    heading: '7. Haklarınız',
+    heading: '8. Haklarınız',
     body: 'KVKK m.11 kapsamında verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme ve itiraz etme haklarına sahipsiniz. Taleplerinizi lunaramedya@gmail.com adresine yazabilirsiniz; en geç 30 gün içinde yanıtlarız.',
   },
 ];

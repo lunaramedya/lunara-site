@@ -1,14 +1,69 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import { readJsonBody, submitMailRequest } from './server/contact-mail';
 import { insertEventLog } from './server/db';
 import { getRequestMeta } from './server/request';
 
-function contactApiPlugin(env: Record<string, string>): Plugin {
+// Geliştirmede /api/admin/*, /d/* ve /ret/* uçlarını Vercel'deki gibi çalıştırır.
+const devRoutes: Array<{ match: RegExp; file: string; query?: (m: RegExpMatchArray) => Record<string, string> }> = [
+  { match: /^\/api\/admin\/login(?:\?|$)/, file: '/api/admin/login.ts' },
+  { match: /^\/api\/admin\/hunter(?:\?|$)/, file: '/api/admin/hunter.ts' },
+  { match: /^\/d\/([^/?]+)\/foto\/(\d+)/, file: '/api/demo.ts', query: (m) => ({ t: m[1], photo: m[2] }) },
+  { match: /^\/d\/([^/?]+)/, file: '/api/demo.ts', query: (m) => ({ t: m[1] }) },
+  { match: /^\/ret\/([^/?]+)/, file: '/api/optout.ts', query: (m) => ({ t: m[1] }) },
+];
+
+function vercelLikeResponse(res: ServerResponse) {
+  const api = res as ServerResponse & {
+    status: (code: number) => typeof api;
+    json: (body: unknown) => void;
+    send: (body: unknown) => void;
+  };
+  api.status = (code: number) => {
+    res.statusCode = code;
+    return api;
+  };
+  api.json = (body: unknown) => {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify(body));
+  };
+  api.send = (body: unknown) => {
+    res.end(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body));
+  };
+  return api;
+}
+
+function devApiPlugin(env: Record<string, string>): Plugin {
+  let server: ViteDevServer;
   return {
-    name: 'lunara-contact-api',
-    configureServer(server) {
+    name: 'lunara-dev-api',
+    configureServer(devServer) {
+      server = devServer;
+      Object.assign(process.env, env);
+
+      server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        const url = req.url ?? '/';
+        const route = devRoutes.find((r) => r.match.test(url));
+        if (!route) {
+          next();
+          return;
+        }
+        try {
+          const extra = route.query?.(url.match(route.match)!) ?? {};
+          const parsed = new URL(url, 'http://localhost');
+          for (const [k, v] of Object.entries(extra)) parsed.searchParams.set(k, v);
+          (req as IncomingMessage & { url: string }).url = `${parsed.pathname}?${parsed.searchParams.toString()}`;
+          const mod = await server.ssrLoadModule(route.file);
+          await mod.default(req, vercelLikeResponse(res));
+        } catch (error) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: false, message: error instanceof Error ? error.message : 'Sunucu hatası' }));
+        }
+      });
+
       server.middlewares.use('/api/contact', async (req, res, next) => {
         if (req.method === 'OPTIONS') {
           res.statusCode = 204;
@@ -85,6 +140,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [react(), tailwindcss(), contactApiPlugin(env)],
+    plugins: [react(), tailwindcss(), devApiPlugin(env)],
   };
 });

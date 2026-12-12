@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { PricingPlan } from './types/site';
 import { Contact } from './components/site/Contact';
@@ -58,7 +58,9 @@ const planScopedServiceOptions: Record<string, string[]> = {
 
 const observedSections = ['hero', 'manifesto', 'services', 'process', 'work', 'packages', 'faq', 'contact', 'final-cta'];
 
-type Page = 'site' | 'kvkk';
+type Page = 'site' | 'kvkk' | 'admin';
+
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 function readPage(): Page {
   if (typeof window === 'undefined') {
@@ -66,6 +68,7 @@ function readPage(): Page {
   }
   const hash = window.location.hash;
   if (hash.startsWith('#/kvkk')) return 'kvkk';
+  if (hash.startsWith('#/admin') || window.location.pathname.startsWith('/admin')) return 'admin';
   return 'site';
 }
 const defaultLeadValues: LeadFormValues = { name: '', phone: '', service: '', website: '' };
@@ -238,6 +241,14 @@ function App() {
   };
 
   const activeLeadServiceOptions = getLeadServiceOptions(selectedPlan);
+
+  if (page === 'admin') {
+    return (
+      <Suspense fallback={<div className="grid min-h-screen place-items-center text-sm text-[var(--color-muted)]">Yükleniyor…</div>}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
 
   if (page === 'kvkk') {
     return (

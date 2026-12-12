@@ -1,0 +1,76 @@
+// Müşteri bulma paneli için tek uç nokta (Vercel Hobby planındaki fonksiyon sınırı nedeniyle).
+// Tüm işlemler admin oturumu ister.
+import { getBearerToken, requireAdmin } from '../../server/admin-auth.js';
+import { runQuery as dbQuery } from '../../server/db.js';
+import { getQuery, readBody, type ApiRequest, type ApiResponse } from '../../server/http.js';
+import { actions, prepare } from '../../server/hunter/service.js';
+
+const GET_ACTIONS = new Set(['status', 'list', 'get', 'dashboard', 'suppressionList', 'searches', 'exportCsv', 'inbox']);
+const POST_ACTIONS = new Set([
+  'saveSettings',
+  'search',
+  'add',
+  'update',
+  'audit',
+  'instagram',
+  'details',
+  'demo',
+  'draft',
+  'outreachUpdate',
+  'suppress',
+  'remove',
+]);
+
+const runQuery = (env: Record<string, string | undefined>, sql: string, values: unknown[] = []) => dbQuery(env, sql, values) as Promise<Record<string, any>[]>;
+
+async function inbox() {
+  const [contacts, leads] = await Promise.all([
+    runQuery(process.env, 'SELECT id, name, company, phone, email, instagram, sector, interested_service, monthly_ad_budget, primary_goal, message, created_at FROM contacts ORDER BY created_at DESC LIMIT 200'),
+    runQuery(process.env, 'SELECT id, name, phone, service, plan_name, plan_price, source, created_at FROM leads ORDER BY created_at DESC LIMIT 200'),
+  ]);
+  return { contacts, leads };
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    res.status(204).end();
+    return;
+  }
+
+  const isAdmin = await requireAdmin(process.env, getBearerToken(req.headers));
+  if (!isAdmin) {
+    res.status(401).json({ ok: false, message: 'Oturum süresi doldu, tekrar giriş yapın.' });
+    return;
+  }
+
+  const query = getQuery(req);
+  const action = query.get('action') ?? '';
+
+  try {
+    await prepare(process.env);
+    if (req.method === 'GET' && GET_ACTIONS.has(action)) {
+      if (action === 'inbox') {
+        res.status(200).json({ ok: true, ...(await inbox()) });
+        return;
+      }
+      const fn = actions[action as keyof typeof actions] as (env: typeof process.env, q: URLSearchParams) => Promise<unknown>;
+      const result = await fn(process.env, query);
+      res.status(200).json({ ok: true, ...(result as object) });
+      return;
+    }
+    if (req.method === 'POST' && POST_ACTIONS.has(action)) {
+      const body = (await readBody(req)) ?? {};
+      const fn = actions[action as keyof typeof actions] as (env: typeof process.env, b: Record<string, unknown>) => Promise<unknown>;
+      const result = await fn(process.env, body);
+      res.status(200).json({ ok: true, ...(result as object) });
+      return;
+    }
+    res.status(400).json({ ok: false, message: 'Bilinmeyen işlem.' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'İşlem başarısız.';
+    res.status(message.includes('sınırına') ? 429 : 400).json({ ok: false, message });
+  }
+}

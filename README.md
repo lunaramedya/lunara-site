@@ -33,6 +33,24 @@ MAIL_TO=your-account@gmail.com
 
 `DATABASE_URL` tanımlıysa iletişim formu kayıtları ve site olayları Postgres'e yazılır. Eski admin paneli kaldırıldı; içerik şimdilik `src/data/siteData.ts` ve `src/data/defaultContent.ts` dosyalarından yönetilir.
 
+## Yönetim paneli ve müşteri bulma
+
+Panel `https://www.lunaramedya.com/#/admin` adresindedir (`/admin` da açılır). Ziyaretçiler giremez: her istek sunucuda oturum ile doğrulanır, oturumlar veritabanında özetlenmiş olarak 72 saat tutulur, 15 dakikada 8 hatalı denemeden sonra giriş durur.
+
+Gerekli ortam değişkenleri (Vercel > Settings > Environment Variables):
+
+| Değişken | Ne için |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres (zaten tanımlı) |
+| `ADMIN_PASSWORD_HASH` | Yönetici şifresinin özeti. `npm run admin:hash` ile üretin. Yoksa `ADMIN_PASSWORD` kullanılır. |
+| `GOOGLE_PLACES_API_KEY` | Google Places API (New): işletme arama, ayrıntı, fotoğraf |
+| `META_IG_USER_ID`, `META_ACCESS_TOKEN` | İsteğe bağlı. Instagram Business Discovery ile takipçi ve gönderi verisi |
+| `GEMINI_API_KEY` | İsteğe bağlı. Taslakları yapay zekâ ile cilalama |
+
+Akış: Müşteri bul (Google Places) → site incelemesi ve fırsat puanı → kanal önerisi (Instagram / e-posta / yüz yüze, %20 deneme payı ile) → işletmenin gerçek verisiyle demo sayfa (`/d/<kod>`) → kişiye özel taslak → ekip kendi hesabından gönderir ve "Gönderdim" der → takip tarihi ve sonuç → kanal başarısı tablosu. Sistem hiçbir mesajı kendisi göndermez. Ret linki (`/ret/<kod>`) ve ret listesi zorunlu çıkış yolunu sağlar.
+
+Vercel Hobby planı en fazla 12 sunucu fonksiyonuna izin verir; panel tek bir uç noktada (`api/admin/hunter.ts?action=...`) toplanmıştır.
+
 ## Build
 
 ```bash

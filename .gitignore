@@ -7,6 +7,6 @@ node_modules
 .DS_Store
 .vscode
 *.tsbuildinfo
-server/*.js
-server/*.d.ts
+server/**/*.js
+server/**/*.d.ts
 dist-ssr

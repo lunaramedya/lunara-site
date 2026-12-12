@@ -97,6 +97,16 @@ export async function ensureSchema(env: EnvSource) {
     );
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS admin_login_attempts (
+      id BIGSERIAL PRIMARY KEY,
+      ip_hash TEXT NOT NULL,
+      success BOOLEAN NOT NULL DEFAULT false,
+      attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS idx_admin_login_attempts ON admin_login_attempts (ip_hash, attempted_at DESC);`;
+
   await sql`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS sector TEXT NOT NULL DEFAULT '';`;
   await sql`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS primary_goal TEXT NOT NULL DEFAULT '';`;
   await sql`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS creator_support_needed TEXT NOT NULL DEFAULT '';`;
