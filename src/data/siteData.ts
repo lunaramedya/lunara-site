@@ -140,8 +140,7 @@ export const caseStudies: CaseStudy[] = [
     id: 'fabrika',
     title: 'Fabrika Eğitim Akademi',
     category: 'Eğitim',
-    challenge: '[Doldurulacak: Fabrika Eğitim Akademi için çözdüğümüz problem]',
-    changed: '[Doldurulacak: neler yaptık — web, sosyal medya, reklam?]',
+    changed: 'Web sitesi ve sosyal medya yönetimi.',
     monogram: 'FEA',
   },
 ];

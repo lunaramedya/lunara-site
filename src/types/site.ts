@@ -28,7 +28,7 @@ export type CaseStudy = {
   id: string;
   title: string;
   category: string;
-  challenge: string;
+  challenge?: string;
   changed: string;
   impact?: string;
   image?: string;
