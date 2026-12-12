@@ -1,3 +1,4 @@
+import { pauseSmoothScroll } from '../../utils/smooth';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -56,10 +57,12 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     };
 
     document.body.style.overflow = 'hidden';
+    pauseSmoothScroll(true);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.body.style.overflow = '';
+      pauseSmoothScroll(false);
       window.removeEventListener('keydown', handleKeyDown);
       previousActive?.focus();
     };
@@ -76,6 +79,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
           onMouseDown={onClose}
           aria-modal="true"
           role="dialog"
+          data-lenis-prevent
         >
           <motion.div
             ref={panelRef}
@@ -87,10 +91,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             onMouseDown={(event) => event.stopPropagation()}
           >
             <header className="mb-5 flex items-center justify-between gap-4">
-              <h3
-                className="text-3xl leading-none text-[var(--color-ink)]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
+              <h3 className="text-3xl leading-none text-[var(--color-ink)]" style={{ fontFamily: 'var(--font-display)' }}>
                 {title}
               </h3>
               <button

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { cn } from '../../utils/cn';
+import { RevealWords } from '../fx/RevealWords';
 
 type SectionProps = {
   id: string;
@@ -53,10 +54,16 @@ export function SectionHeading({ index, badge, title, subtitle, className }: Sec
 function AccentTitle({ text }: { text: string }) {
   const trimmed = text.trim();
   const cut = trimmed.lastIndexOf(' ');
-  if (cut <= 0) return <>{trimmed}</>;
+  if (cut <= 0) return <RevealWords parts={[{ text: trimmed }]} />;
   return (
-    <>
-      {trimmed.slice(0, cut)} <span className="serif-i text-[var(--color-primary)]">{trimmed.slice(cut + 1)}</span>
-    </>
+    <RevealWords
+      parts={[
+        { text: trimmed.slice(0, cut) },
+        {
+          text: trimmed.slice(cut + 1),
+          className: 'serif-i text-[var(--color-primary)]',
+        },
+      ]}
+    />
   );
 }

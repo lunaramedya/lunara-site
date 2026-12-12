@@ -141,6 +141,7 @@ export const caseStudies: CaseStudy[] = [
     title: 'Fabrika Eğitim Akademi',
     category: 'Eğitim',
     changed: 'Web sitesi ve sosyal medya yönetimi.',
+    image: '/fabrika-logo.png',
     monogram: 'FEA',
   },
 ];

@@ -29,7 +29,7 @@ export function Work({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
                   src={asset(item.image)}
                   alt={`${item.title} logosu`}
                   loading="lazy"
-                  className="max-h-20 w-auto max-w-[56%] object-contain transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                  className="max-h-24 w-auto max-w-[56%] object-contain transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
                 />
               ) : (
                 <span className="font-display text-[5rem] font-semibold tracking-[-0.06em] text-[#0b0c10] transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]">

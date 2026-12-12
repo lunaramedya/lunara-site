@@ -1,10 +1,13 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { logEvent } from '../../utils/logging';
 import { getMoonPhase } from '../../utils/moonPhase';
 import { LunarDisc } from '../common/LunarDisc';
+import { Cursor } from '../fx/Cursor';
+import { Magnetic, RevealWords } from '../fx/RevealWords';
+import { startSmoothScroll, stopSmoothScroll } from '../../utils/smooth';
 
 type HeroProps = {
   onNavigate: (id: string) => void;
@@ -13,33 +16,28 @@ type HeroProps = {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-function Line({ children, delay }: { children: React.ReactNode; delay: number }) {
-  return (
-    <span className="block overflow-hidden pb-[0.08em]">
-      <motion.span
-        className="block"
-        initial={{ y: '105%' }}
-        animate={{ y: 0 }}
-        transition={{ delay, duration: 1.1, ease }}
-      >
-        {children}
-      </motion.span>
-    </span>
-  );
-}
-
 export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
   const { content } = useSiteContent();
   const { hero } = content;
   const ref = useRef<HTMLElement>(null);
   const tonight = useMemo(() => getMoonPhase(), []);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  });
   const moonY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
   const moonRotate = useTransform(scrollYProgress, [0, 1], [0, 8]);
   const fade = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const titleY = useTransform(scrollYProgress, [0, 1], ['0%', '-18%']);
+
+  useEffect(() => {
+    startSmoothScroll();
+    return () => stopSmoothScroll();
+  }, []);
 
   return (
     <section id="hero" ref={ref} className="relative min-h-[100svh] overflow-hidden">
+      <Cursor />
       {/* Ay */}
       <motion.div
         style={{ y: moonY, rotate: moonRotate }}
@@ -47,11 +45,7 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
         aria-hidden="true"
       >
         <div className="moon-glow absolute inset-[-18%]" />
-        <motion.div
-          initial={{ opacity: 0, scale: 1.06 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 2.2, ease }}
-        >
+        <motion.div initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 2.2, ease }}>
           <LunarDisc size="lg" priority className="w-full" />
         </motion.div>
       </motion.div>
@@ -72,12 +66,24 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
         </motion.div>
 
         <div className="mt-auto pt-[46vh] sm:pt-[38vh] lg:pt-16">
-          <h1 className="font-display max-w-[15ch] text-[clamp(2.9rem,8.6vw,8.2rem)] font-medium leading-[0.9] tracking-[-0.05em] text-[var(--color-ink)]">
-            <Line delay={0.3}>
-              {hero.titleStart} <span className="serif-i text-[var(--color-primary)]">{hero.titleAccent}</span>
-            </Line>
-            <Line delay={0.42}>{hero.titleEnd}</Line>
-          </h1>
+          <motion.h1
+            style={{ y: titleY }}
+            className="font-display max-w-[15ch] text-[clamp(2.9rem,8.6vw,8.2rem)] font-medium leading-[0.9] tracking-[-0.05em] text-[var(--color-ink)]"
+          >
+            <RevealWords
+              immediate
+              delay={0.35}
+              stagger={0.07}
+              parts={[
+                { text: hero.titleStart },
+                {
+                  text: hero.titleAccent,
+                  className: 'serif-i text-[var(--color-primary)]',
+                },
+                { text: hero.titleEnd },
+              ]}
+            />
+          </motion.h1>
 
           <div className="mt-12 grid gap-8 border-t border-[var(--color-border)] pt-8 md:grid-cols-12 md:items-end">
             <motion.p
@@ -95,19 +101,30 @@ export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
               transition={{ delay: 0.95, duration: 0.9, ease }}
               className="flex flex-wrap items-center gap-x-6 gap-y-4 md:col-span-5"
             >
-              <button
-                type="button"
-                onClick={() => onOpenLeadModal()}
-                className="group inline-flex h-14 items-center gap-3 bg-[var(--color-ink)] px-7 text-[15px] font-medium text-[#08090d] transition hover:bg-[var(--color-primary-strong)]"
-              >
-                {content.cta.primary}
-                <ArrowUpRight size={17} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </button>
+              <Magnetic>
+                <button
+                  type="button"
+                  onClick={() => onOpenLeadModal()}
+                  className="group inline-flex h-14 items-center gap-3 bg-[var(--color-ink)] px-7 text-[15px] font-medium text-[#08090d] transition hover:bg-[var(--color-primary-strong)]"
+                >
+                  {content.cta.primary}
+                  <ArrowUpRight
+                    size={17}
+                    className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </button>
+              </Magnetic>
               <a
                 href={`https://wa.me/${content.contactInfo.whatsapp}`}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => logEvent({ eventType: 'cta', eventName: 'whatsapp_click', metadata: { source: 'hero' } })}
+                onClick={() =>
+                  logEvent({
+                    eventType: 'cta',
+                    eventName: 'whatsapp_click',
+                    metadata: { source: 'hero' },
+                  })
+                }
                 className="link-line pb-1 text-[15px] text-[var(--color-ink)]"
               >
                 {content.cta.secondary}
