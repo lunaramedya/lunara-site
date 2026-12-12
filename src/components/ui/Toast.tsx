@@ -36,10 +36,10 @@ export function Toast({
       {open ? (
         <motion.div
           className={cn(
-            'fixed right-4 top-4 z-[90] w-[min(calc(100vw-2rem),24rem)] overflow-hidden rounded-[24px] border px-4 py-4 text-sm shadow-[0_24px_60px_rgba(2,8,20,0.45)] backdrop-blur-xl md:right-6 md:top-6',
+            'fixed right-4 top-4 z-[90] w-[min(calc(100vw-2rem),24rem)] overflow-hidden border px-4 py-4 text-sm shadow-[0_24px_60px_rgba(0,0,0,0.5)] md:right-6 md:top-6',
             isSuccess
-              ? 'border-[rgba(135,255,195,0.22)] bg-[linear-gradient(180deg,rgba(8,16,30,0.96),rgba(5,10,20,0.98))] text-white'
-              : 'border-[rgba(255,120,145,0.24)] bg-[linear-gradient(180deg,rgba(24,10,18,0.96),rgba(16,7,13,0.98))] text-white',
+              ? 'border-[var(--color-border-strong)] bg-[var(--color-surface-strong)] text-[var(--color-ink)]'
+              : 'border-[var(--color-danger)]/40 bg-[var(--color-surface-strong)] text-[var(--color-ink)]',
           )}
           initial={{ y: -12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -60,21 +60,21 @@ export function Toast({
               {isSuccess ? <CheckCircle2 size={18} /> : <TriangleAlert size={18} />}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">{title ?? (isSuccess ? 'Başarılı' : 'Hata')}</p>
-              <p className="mt-1 text-sm leading-6 text-white/72">{message}</p>
+              <p className="text-sm font-semibold text-[var(--color-ink)]">{title ?? (isSuccess ? 'Başarılı' : 'Hata')}</p>
+              <p className="mt-1 text-sm leading-6 text-[var(--color-muted)]">{message}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 rounded-full p-1.5 text-white/50 transition hover:bg-white/8 hover:text-white"
+            className="absolute right-3 top-3 p-1.5 text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]"
             aria-label="Bildirimi kapat"
           >
             <X size={16} />
           </button>
 
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/6">
+          <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--color-border)]">
             <motion.div
               key={`${type}-${title}-${message}-${durationMs}`}
               className={cn('h-full origin-left', isSuccess ? 'bg-emerald-400' : 'bg-rose-400')}

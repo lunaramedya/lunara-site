@@ -12,51 +12,41 @@ export function Faq() {
 
   return (
     <Section id="faq">
-      <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-        <SectionHeading badge={section.badge} title={section.title} subtitle={section.subtitle} />
+      <SectionHeading index="06" badge={section.badge} title={section.title} subtitle={section.subtitle} />
 
-        <div className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
-          {content.faqs.map((faq) => {
-            const isOpen = openId === faq.id;
-            return (
-              <div key={faq.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : faq.id)}
-                  className="flex w-full items-center justify-between gap-6 py-6 text-left"
-                  aria-expanded={isOpen}
-                >
-                  <span className="font-display text-lg font-medium tracking-[-0.01em] text-[var(--color-ink)] md:text-xl">
-                    {faq.question}
-                  </span>
-                  <span
-                    className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-primary)] transition-transform duration-300',
-                      isOpen && 'rotate-45 bg-white/5',
-                    )}
+      <div className="border-t border-[var(--color-border-strong)] lg:ml-[25%]">
+        {content.faqs.map((faq, index) => {
+          const isOpen = openId === faq.id;
+          return (
+            <div key={faq.id} className="border-b border-[var(--color-border)]">
+              <button
+                type="button"
+                onClick={() => setOpenId(isOpen ? null : faq.id)}
+                className="group grid w-full grid-cols-[48px_1fr_auto] items-baseline gap-4 py-7 text-left"
+                aria-expanded={isOpen}
+              >
+                <span className="mono text-[var(--color-muted)]">{String(index + 1).padStart(2, '0')}</span>
+                <span className="text-[19px] font-medium tracking-[-0.01em] text-[var(--color-ink)] transition-colors group-hover:text-[var(--color-primary)] md:text-[22px]">
+                  {faq.question}
+                </span>
+                <Plus size={18} className={cn('text-[var(--color-muted)] transition-transform duration-500', isOpen && 'rotate-45 text-[var(--color-ink)]')} />
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen ? (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
                   >
-                    <Plus size={16} />
-                  </span>
-                </button>
-                <AnimatePresence initial={false}>
-                  {isOpen ? (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="overflow-hidden"
-                    >
-                      <p className="max-w-2xl pb-6 text-sm leading-7 text-[var(--color-muted)] md:text-base">
-                        {faq.answer}
-                      </p>
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </div>
+                    <p className="max-w-2xl pb-8 pl-[64px] text-[16px] leading-7 text-[var(--color-muted)]">{faq.answer}</p>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
+          );
+        })}
       </div>
     </Section>
   );

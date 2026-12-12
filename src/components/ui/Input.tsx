@@ -13,20 +13,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 ) {
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-[var(--color-ink)]">
+      <label htmlFor={id} className="mono block text-[var(--color-muted)]">
         {label}
       </label>
       <input
         ref={ref}
         id={id}
         className={cn(
-          'h-12 w-full rounded-[20px] border border-[var(--color-border-strong)] bg-white/6 px-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20',
-          error && 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20',
+          'h-12 w-full border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 text-[16px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)] focus:outline-none',
+          error && 'border-[var(--color-danger)] focus:border-[var(--color-danger)]',
           className,
         )}
         {...props}
       />
-      {error ? <p className="text-xs text-rose-600">{error}</p> : null}
+      {error ? <p className="text-xs text-[var(--color-danger)]">{error}</p> : null}
     </div>
   );
 });

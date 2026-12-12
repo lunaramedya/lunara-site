@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { Check } from 'lucide-react';
 import { useSiteContent } from '../../context/SiteContentContext';
 import type { PricingPlan } from '../../types/site';
 import { cn } from '../../utils/cn';
@@ -15,70 +14,52 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
 
   return (
     <Section id="packages">
-      <SectionHeading badge={section.badge} title={section.title} subtitle={section.subtitle} />
+      <SectionHeading index="05" badge={section.badge} title={section.title} subtitle={section.subtitle} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid border-y border-[var(--color-border-strong)] lg:grid-cols-3">
         {content.pricingPlans.map((plan, index) => (
           <motion.article
             key={plan.id}
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
-            transition={{ delay: index * 0.1, duration: 0.6 }}
+            transition={{ delay: index * 0.1, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative flex flex-col rounded-[28px] p-7 md:p-8',
-              plan.recommended
-                ? 'glow-border shadow-[0_30px_90px_rgba(109,107,255,0.25)] lg:-translate-y-4'
-                : 'border border-[var(--color-border)] bg-[var(--color-surface)]',
+              'relative flex flex-col p-8 md:p-10',
+              plan.recommended ? 'invert bg-[var(--color-bg)]' : 'border-b border-[var(--color-border)] lg:border-b-0 lg:border-r last:border-r-0',
             )}
           >
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
-                {plan.name}
-              </h3>
-              {plan.badge ? (
-                <span
-                  className={cn(
-                    'rounded-full px-3 py-1 text-xs font-medium',
-                    plan.recommended ? 'bg-[var(--color-ink)] text-[#05071a]' : 'border border-[var(--color-border)] text-[var(--color-muted)]',
-                  )}
-                >
-                  {plan.badge}
-                </span>
-              ) : null}
+              <span className="mono text-[var(--color-muted)]">0{index + 1}</span>
+              {plan.badge ? <span className="mono text-[var(--color-ink)]">{plan.badge}</span> : null}
             </div>
-            <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
-              {plan.bestFor}
-            </p>
-            <p className="font-display mt-8 text-5xl font-semibold tracking-[-0.04em] text-[var(--color-ink)]">
-              {plan.priceTRY}
-            </p>
-            <p className="mt-1 text-xs uppercase tracking-[0.2em] text-[var(--color-muted)]">başlangıç</p>
+            <h3 className="font-display mt-10 text-[2rem] font-medium tracking-[-0.03em] text-[var(--color-ink)]">{plan.name}</h3>
+            <p className="mt-3 min-h-[3.5rem] text-[15px] leading-7 text-[var(--color-muted)]">{plan.bestFor}</p>
 
-            <ul className="mt-8 flex-1 space-y-3 border-t border-[var(--color-border)] pt-6">
+            <div className="mt-8 flex items-baseline gap-3 border-b border-[var(--color-border)] pb-8">
+              <p className="font-display text-[3.4rem] font-medium leading-none tracking-[-0.05em] text-[var(--color-ink)]">{plan.priceTRY}</p>
+              <span className="mono text-[var(--color-muted)]">Başlangıç</span>
+            </div>
+
+            <ul className="mt-8 flex-1 space-y-3.5">
               {plan.includes.map((line, lineIndex) => (
-                <li key={`${plan.id}-${lineIndex}`} className="flex gap-3 text-sm leading-6 text-[var(--color-ink)]/90">
-                  <Check size={18} className="mt-0.5 shrink-0 text-[var(--color-primary)]" />
-                  <span className="flex-1">
-                    {line}
-                  </span>
+                <li key={`${plan.id}-${lineIndex}`} className="grid grid-cols-[22px_1fr] text-[15px] leading-6 text-[var(--color-ink)]">
+                  <span className="mt-[0.6em] h-px w-3 bg-[var(--color-ink)]/50" />
+                  <span>{line}</span>
                 </li>
               ))}
             </ul>
 
-            <p className="mt-6 rounded-2xl bg-white/[0.04] px-4 py-3 text-sm text-[var(--color-muted)]">
-              <span className="text-[var(--color-ink)]">Sonuç: </span>
-              {plan.outcome}
-            </p>
+            <p className="mt-8 text-sm leading-6 text-[var(--color-muted)]">{plan.outcome}</p>
 
             <button
               type="button"
               onClick={() => onOpenLeadModal(plan, 'package_card')}
               className={cn(
-                'mt-6 h-12 rounded-full text-sm font-semibold transition',
+                'mt-8 h-12 text-[15px] font-medium transition',
                 plan.recommended
-                  ? 'bg-[var(--color-ink)] text-[#05071a] hover:bg-white'
-                  : 'border border-[var(--color-border-strong)] text-[var(--color-ink)] hover:border-[var(--color-primary)] hover:bg-white/5',
+                  ? 'bg-[#0b0c10] text-[#ece8de] hover:bg-[#1c1e26]'
+                  : 'border border-[var(--color-border-strong)] text-[var(--color-ink)] hover:border-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[#08090d]',
               )}
             >
               Bu paketle başla
@@ -87,9 +68,7 @@ export function Packages({ onOpenLeadModal }: PackagesProps) {
         ))}
       </div>
 
-      <p className="mt-10 text-center text-sm text-[var(--color-muted)]">
-        {section.footnote}
-      </p>
+      <p className="mono mt-8 text-[var(--color-muted)]">{section.footnote}</p>
     </Section>
   );
 }

@@ -10,40 +10,41 @@ type SectionProps = {
 
 export function Section({ id, className, children }: SectionProps) {
   return (
-    <section id={id} className={cn('relative mx-auto w-full max-w-7xl scroll-mt-28 px-5 py-24 sm:px-8 md:py-32', className)}>
-      {children}
+    <section id={id} className={cn('relative scroll-mt-20 border-t border-[var(--color-border)] py-24 md:py-36', className)}>
+      <div className="container-x">{children}</div>
     </section>
   );
 }
 
 type SectionHeadingProps = {
+  index?: string;
   badge: string;
   title: string;
   subtitle?: string;
-  align?: 'left' | 'center';
+  className?: string;
 };
 
-export function SectionHeading({ badge, title, subtitle, align = 'left' }: SectionHeadingProps) {
+/** Sol sütunda numaralı etiket, sağda büyük başlık: dergi düzeni. */
+export function SectionHeading({ index, badge, title, subtitle, className }: SectionHeadingProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className={cn('mb-14 max-w-3xl space-y-5', align === 'center' && 'mx-auto text-center')}
+      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      className={cn('mb-16 grid gap-6 md:mb-24 lg:grid-cols-12', className)}
     >
-      <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--color-primary)]">
-        <span className="h-px w-8 bg-[var(--color-primary)]/60" />
-        {badge}
-      </span>
-      <h2 className="font-display text-4xl leading-[1.02] tracking-[-0.03em] text-[var(--color-ink)] sm:text-5xl md:text-6xl">
-        {title}
-      </h2>
-      {subtitle !== undefined ? (
-        <p className="text-base leading-7 text-[var(--color-muted)] md:text-lg md:leading-8">
-          {subtitle}
-        </p>
-      ) : null}
+      <p className="mono flex items-center gap-3 pt-3 text-[var(--color-muted)] lg:col-span-3">
+        {index ? <span className="text-[var(--color-primary)]">{index}</span> : null}
+        <span className="h-px w-6 bg-[var(--color-border-strong)]" />
+        <span>{badge}</span>
+      </p>
+      <div className="lg:col-span-9">
+        <h2 className="font-display max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-medium leading-[1] tracking-[-0.035em] text-[var(--color-ink)]">
+          {title}
+        </h2>
+        {subtitle ? <p className="mt-6 max-w-xl text-[17px] leading-8 text-[var(--color-muted)]">{subtitle}</p> : null}
+      </div>
     </motion.div>
   );
 }

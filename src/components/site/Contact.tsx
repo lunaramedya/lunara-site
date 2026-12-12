@@ -40,7 +40,7 @@ const defaults: FormValues = {
 };
 
 const fieldClass =
-  'peer h-14 w-full rounded-2xl border border-[var(--color-border)] bg-white/[0.03] px-4 pt-4 text-sm text-[var(--color-ink)] placeholder-transparent transition focus:border-[var(--color-primary)] focus:bg-white/[0.05] focus:outline-none';
+  'peer h-16 w-full border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 pt-5 text-[16px] text-[var(--color-ink)] placeholder-transparent transition-colors focus:border-[var(--color-ink)] focus:outline-none';
 
 function FloatingField({
   id,
@@ -63,7 +63,7 @@ function FloatingField({
         <input id={id} type={type} placeholder={label} className={cn(fieldClass, error && 'border-[var(--color-danger)]')} {...register(id, rules)} />
         <label
           htmlFor={id}
-          className="pointer-events-none absolute left-4 top-2 text-[11px] text-[var(--color-muted)] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[var(--color-primary)]"
+          className="mono pointer-events-none absolute left-0 top-1 text-[var(--color-muted)] transition-all peer-placeholder-shown:top-6 peer-placeholder-shown:text-[15px] peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:font-normal peer-focus:top-1 peer-focus:text-[11.5px] peer-focus:uppercase peer-focus:tracking-[0.08em] peer-focus:text-[var(--color-primary)]"
         >
           {label}
         </label>
@@ -88,12 +88,12 @@ function ChipGroup({
 }) {
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-[var(--color-ink)]">{label}</legend>
+      <legend className="mono mb-1 text-[var(--color-muted)]">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option} className="cursor-pointer">
             <input type="radio" value={option} className="peer sr-only" {...register(name, { required: 'Lütfen bir seçim yapın.' })} />
-            <span className="inline-block rounded-full border border-[var(--color-border)] px-4 py-2 text-sm text-[var(--color-muted)] transition peer-checked:border-transparent peer-checked:bg-[var(--color-ink)] peer-checked:text-[#05071a] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
+            <span className="inline-block border border-[var(--color-border)] px-4 py-2 text-[14px] text-[var(--color-muted)] transition peer-checked:border-[var(--color-ink)] peer-checked:bg-[var(--color-ink)] peer-checked:text-[#08090d] peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
               {option}
             </span>
           </label>
@@ -148,38 +148,33 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
   return (
     <Section id="contact">
       <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
-        <div className="space-y-10 lg:sticky lg:top-32 lg:self-start">
-          <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--color-primary)]">
-              <span className="h-px w-8 bg-[var(--color-primary)]/60" />
+        <div className="space-y-12 lg:sticky lg:top-32 lg:self-start">
+          <div>
+            <p className="mono flex items-center gap-3 text-[var(--color-muted)]">
+              <span className="text-[var(--color-primary)]">07</span>
+              <span className="h-px w-6 bg-[var(--color-border-strong)]" />
               {section.badge}
-            </span>
-            <h2 className="font-display text-4xl leading-[1.02] tracking-[-0.03em] text-[var(--color-ink)] sm:text-5xl">
+            </p>
+            <h2 className="font-display mt-8 text-[clamp(2.4rem,5vw,4.4rem)] font-medium leading-[0.98] tracking-[-0.04em] text-[var(--color-ink)]">
               {section.title}
             </h2>
-            <p className="text-base leading-7 text-[var(--color-muted)]">
-              {section.subtitle}
-            </p>
+            <p className="mt-6 max-w-md text-[17px] leading-8 text-[var(--color-muted)]">{section.subtitle}</p>
           </div>
 
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="border-t border-[var(--color-border-strong)]">
             {channels.map(({ icon: Icon, label, value, href }) => (
-              <li key={label}>
+              <li key={label} className="border-b border-[var(--color-border)]">
                 <a
                   href={href}
                   target={href.startsWith('http') ? '_blank' : undefined}
                   rel="noreferrer"
                   onClick={() => logEvent({ eventType: 'cta', eventName: 'contact_channel_click', metadata: { channel: label } })}
-                  className="group flex items-center gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-border-strong)]"
+                  className="group grid grid-cols-[28px_110px_1fr_auto] items-center gap-3 py-5"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.05] text-[var(--color-primary)]">
-                    <Icon size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs text-[var(--color-muted)]">{label}</span>
-                    <span className="block truncate text-sm font-medium text-[var(--color-ink)]">{value}</span>
-                  </span>
-                  <ArrowUpRight size={16} className="text-[var(--color-muted)] transition group-hover:text-[var(--color-ink)]" />
+                  <Icon size={16} className="text-[var(--color-muted)] transition-colors group-hover:text-[var(--color-primary)]" />
+                  <span className="mono text-[var(--color-muted)]">{label}</span>
+                  <span className="truncate text-[16px] text-[var(--color-ink)]">{value}</span>
+                  <ArrowUpRight size={16} className="text-[var(--color-muted)] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-ink)]" />
                 </a>
               </li>
             ))}
@@ -192,11 +187,11 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           animate={emphasized ? { scale: [1, 1.01, 1] } : undefined}
           transition={{ duration: 0.6 }}
           className={cn(
-            'space-y-8 rounded-[32px] border bg-[var(--color-surface)] p-6 backdrop-blur md:p-9',
+            'space-y-10 border bg-[var(--color-bg-soft)] p-6 transition-colors md:p-10',
             emphasized ? 'border-[var(--color-primary)]' : 'border-[var(--color-border)]',
           )}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
             <FloatingField id="name" label="Ad Soyad" register={register} error={errors.name} rules={{ required: 'Ad soyad zorunludur.', minLength: { value: 2, message: 'En az 2 karakter.' } }} />
             <FloatingField id="company" label="İşletme adı" register={register} error={errors.company} rules={{ required: 'İşletme adı zorunludur.', minLength: { value: 2, message: 'En az 2 karakter.' } }} />
             <FloatingField id="phone" type="tel" label="Telefon" register={register} error={errors.phone} rules={{ required: 'Telefon zorunludur.', minLength: { value: 10, message: 'Telefon en az 10 karakter olmalı.' } }} />
@@ -220,14 +215,14 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           <ChipGroup name="creatorSupportNeeded" label="Video / içerik üretimi desteği ister misiniz?" options={options.creatorSupportOptions} register={register} error={errors.creatorSupportNeeded} />
 
           <div className="space-y-1">
-            <label htmlFor="message" className="text-sm font-medium text-[var(--color-ink)]">
+            <label htmlFor="message" className="mono text-[var(--color-muted)]">
               Kısaca projenizi anlatın
             </label>
             <textarea
               id="message"
               rows={4}
               className={cn(
-                'w-full rounded-2xl border border-[var(--color-border)] bg-white/[0.03] p-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none',
+                'mt-2 w-full resize-y border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 py-3 text-[16px] leading-7 text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none',
                 errors.message && 'border-[var(--color-danger)]',
               )}
               {...register('message', { required: 'Mesaj zorunludur.', minLength: { value: 10, message: 'En az 10 karakter yazın.' } })}
@@ -251,7 +246,7 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(120deg,#8be4ff,#b49cff_60%,#ffd9f5)] text-base font-semibold text-[#05071a] transition hover:brightness-110 disabled:opacity-60"
+            className="group inline-flex h-14 w-full items-center justify-between bg-[var(--color-ink)] px-6 text-[16px] font-medium text-[#08090d] transition-colors hover:bg-[var(--color-primary-strong)] disabled:opacity-60"
           >
             {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
             <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

@@ -69,7 +69,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(2,6,16,0.7)] p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(4,5,8,0.78)] p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -79,7 +79,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         >
           <motion.div
             ref={panelRef}
-            className="w-full max-w-xl rounded-[30px] border border-[var(--color-border)] bg-[rgba(8,14,28,0.94)] p-6 shadow-[0_28px_80px_rgba(2,6,18,0.48)] backdrop-blur-xl"
+            className="w-full max-w-xl border border-[var(--color-border-strong)] bg-[var(--color-bg-soft)] p-6 shadow-[0_28px_80px_rgba(0,0,0,0.55)] md:p-8"
             initial={{ y: 20, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 10, opacity: 0, scale: 0.98 }}
@@ -96,7 +96,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full p-2 text-[var(--color-muted)] transition hover:bg-white/8 hover:text-[var(--color-ink)]"
+                className="p-2 text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]"
                 aria-label="Modalı kapat"
               >
                 <X size={18} />

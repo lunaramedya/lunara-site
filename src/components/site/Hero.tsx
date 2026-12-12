@@ -1,115 +1,133 @@
-import { motion } from 'framer-motion';
-import { ArrowDown, ArrowUpRight, MessageCircle } from 'lucide-react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { useMemo, useRef } from 'react';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { logEvent } from '../../utils/logging';
-import { Moon } from '../common/Moon';
+import { getMoonPhase } from '../../utils/moonPhase';
+import { LunarDisc } from '../common/LunarDisc';
 
 type HeroProps = {
   onNavigate: (id: string) => void;
   onOpenLeadModal: () => void;
 };
 
-const rise = {
-  hidden: { opacity: 0, y: 28 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.12 * i, duration: 0.8, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function Line({ children, delay }: { children: React.ReactNode; delay: number }) {
+  return (
+    <span className="block overflow-hidden pb-[0.08em]">
+      <motion.span
+        className="block"
+        initial={{ y: '105%' }}
+        animate={{ y: 0 }}
+        transition={{ delay, duration: 1.1, ease }}
+      >
+        {children}
+      </motion.span>
+    </span>
+  );
+}
 
 export function Hero({ onNavigate, onOpenLeadModal }: HeroProps) {
   const { content } = useSiteContent();
   const { hero } = content;
+  const ref = useRef<HTMLElement>(null);
+  const tonight = useMemo(() => getMoonPhase(), []);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const moonY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
+  const moonRotate = useTransform(scrollYProgress, [0, 1], [0, 8]);
+  const fade = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   return (
-    <section id="hero" className="relative mx-auto flex min-h-[100svh] max-w-7xl items-center px-5 pb-16 pt-32 sm:px-8 lg:pt-28">
-      <div className="grid w-full items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="relative z-10 space-y-8">
-          <motion.span
-            custom={0}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/[0.03] px-4 py-2 text-xs font-medium uppercase tracking-[0.22em] text-[var(--color-muted)] backdrop-blur"
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-primary)] opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-primary)]" />
-            </span>
-            {hero.badge}
-          </motion.span>
+    <section id="hero" ref={ref} className="relative min-h-[100svh] overflow-hidden">
+      {/* Ay */}
+      <motion.div
+        style={{ y: moonY, rotate: moonRotate }}
+        className="pointer-events-none absolute right-[-38vw] top-[96px] w-[118vw] sm:right-[-22vw] sm:w-[80vw] lg:right-[-9vw] lg:top-1/2 lg:w-[min(64vw,96vh)] lg:-translate-y-1/2"
+        aria-hidden="true"
+      >
+        <div className="moon-glow absolute inset-[-18%]" />
+        <motion.div
+          initial={{ opacity: 0, scale: 1.06 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 2.2, ease }}
+        >
+          <LunarDisc size="lg" priority className="w-full" />
+        </motion.div>
+      </motion.div>
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,#08090d_92%)] lg:bg-[linear-gradient(90deg,#08090d_18%,rgba(8,9,13,0.55)_48%,transparent_72%),linear-gradient(180deg,transparent_70%,#08090d)]" />
 
-          <h1 className="font-display text-[clamp(2.9rem,8.4vw,6.6rem)] font-semibold leading-[0.92] tracking-[-0.045em] text-[var(--color-ink)]">
-            <motion.span custom={1} variants={rise} initial="hidden" animate="show" className="block">
-              {hero.titleStart}{' '}
-              <span className="font-serif-accent text-moon pr-2 text-[1.08em]">
-                {hero.titleAccent}
-              </span>
-            </motion.span>
-            <motion.span custom={2} variants={rise} initial="hidden" animate="show" className="block">
-              {hero.titleEnd}
-            </motion.span>
+      <motion.div style={{ opacity: fade }} className="container-x relative flex min-h-[100svh] flex-col pb-10 pt-[104px]">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2, duration: 1 }}
+          className="mono flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-[var(--color-muted)]"
+        >
+          <span>{hero.badge}</span>
+          <span className="flex items-center gap-2.5">
+            <LunarDisc fraction={tonight.fraction} className="w-4" />
+            Bu gece · {tonight.name} · %{Math.round(tonight.illumination * 100)}
+          </span>
+        </motion.div>
+
+        <div className="mt-auto pt-[46vh] sm:pt-[38vh] lg:pt-16">
+          <h1 className="font-display max-w-[15ch] text-[clamp(2.9rem,8.6vw,8.2rem)] font-medium leading-[0.9] tracking-[-0.05em] text-[var(--color-ink)]">
+            <Line delay={0.3}>
+              {hero.titleStart} <span className="text-[var(--color-muted)]">{hero.titleAccent}</span>
+            </Line>
+            <Line delay={0.42}>{hero.titleEnd}</Line>
           </h1>
 
-          <motion.p
-            custom={3}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            className="max-w-xl text-base leading-7 text-[var(--color-muted)] md:text-lg md:leading-8"
-          >
-            {hero.subtitle}
-          </motion.p>
+          <div className="mt-12 grid gap-8 border-t border-[var(--color-border)] pt-8 md:grid-cols-12 md:items-end">
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8, duration: 0.9, ease }}
+              className="max-w-md text-[16px] leading-7 text-[var(--color-muted)] md:col-span-5"
+            >
+              {hero.subtitle}
+            </motion.p>
 
-          <motion.div custom={4} variants={rise} initial="hidden" animate="show" className="flex flex-wrap items-center gap-3">
-            <button
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.95, duration: 0.9, ease }}
+              className="flex flex-wrap items-center gap-x-6 gap-y-4 md:col-span-5"
+            >
+              <button
+                type="button"
+                onClick={() => onOpenLeadModal()}
+                className="group inline-flex h-14 items-center gap-3 bg-[var(--color-ink)] px-7 text-[15px] font-medium text-[#08090d] transition hover:bg-[var(--color-primary-strong)]"
+              >
+                {content.cta.primary}
+                <ArrowUpRight size={17} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </button>
+              <a
+                href={`https://wa.me/${content.contactInfo.whatsapp}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => logEvent({ eventType: 'cta', eventName: 'whatsapp_click', metadata: { source: 'hero' } })}
+                className="link-line pb-1 text-[15px] text-[var(--color-ink)]"
+              >
+                {content.cta.secondary}
+              </a>
+            </motion.div>
+
+            <motion.button
               type="button"
-              onClick={() => onOpenLeadModal()}
-              className="group inline-flex h-14 items-center gap-2 rounded-full bg-[var(--color-ink)] pl-6 pr-2 text-base font-semibold text-[#05071a] transition hover:bg-white"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.2, duration: 1 }}
+              onClick={() => onNavigate('services')}
+              className="mono group hidden items-center justify-end gap-3 text-[var(--color-muted)] transition hover:text-[var(--color-ink)] md:col-span-2 md:flex"
             >
-              {content.cta.primary}
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#05071a] text-[var(--color-ink)] transition-transform group-hover:rotate-45">
-                <ArrowUpRight size={18} />
-              </span>
-            </button>
-            <a
-              href={`https://wa.me/${content.contactInfo.whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => logEvent({ eventType: 'cta', eventName: 'whatsapp_click', metadata: { source: 'hero' } })}
-              className="inline-flex h-14 items-center gap-2 rounded-full border border-[var(--color-border-strong)] px-6 text-base font-medium text-[var(--color-ink)] transition hover:border-[var(--color-primary)] hover:bg-white/5"
-            >
-              <MessageCircle size={18} />
-              {content.cta.secondary}
-            </a>
-          </motion.div>
-
-          <motion.button
-            type="button"
-            custom={5}
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            onClick={() => onNavigate('services')}
-            className="group inline-flex items-center gap-3 text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)]">
-              <ArrowDown size={15} className="transition-transform group-hover:translate-y-0.5" />
-            </span>
-            {hero.secondaryCta}
-          </motion.button>
+              {hero.secondaryCta}
+              <ArrowDown size={14} className="transition-transform group-hover:translate-y-0.5" />
+            </motion.button>
+          </div>
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-          className="relative"
-        >
-          <Moon tags={hero.orbitTags} />
-        </motion.div>
-      </div>
+      </motion.div>
     </section>
   );
 }

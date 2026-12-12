@@ -1,47 +1,47 @@
 import { useSiteContent } from '../../context/SiteContentContext';
+import { getMoonPhase } from '../../utils/moonPhase';
 import { Logo } from '../common/Logo';
 
 export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
   const { content } = useSiteContent();
   const year = new Date().getFullYear();
+  const phase = getMoonPhase(new Date());
 
   return (
-    <footer className="border-t border-[var(--color-border)]">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div className="space-y-4">
+    <footer className="relative border-t border-[var(--color-border-strong)] bg-[var(--color-bg)]">
+      <div className="container-x grid gap-12 py-20 md:grid-cols-12">
+        <div className="space-y-5 md:col-span-5">
           <Logo />
-          <p className="max-w-sm text-sm leading-6 text-[var(--color-muted)]">
-            {content.footer.description}
-          </p>
+          <p className="max-w-sm text-[15px] leading-7 text-[var(--color-muted)]">{content.footer.description}</p>
         </div>
-        <nav aria-label="Alt menü" className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]">Sayfa</p>
-          <ul className="space-y-2">
+        <nav aria-label="Alt menü" className="md:col-span-3 md:col-start-7">
+          <p className="mono text-[var(--color-muted)]">Sayfa</p>
+          <ul className="mt-5 space-y-2.5">
             {content.navItems.map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => onNavigate(item.id)} className="text-sm text-[var(--color-ink)]/85 hover:text-[var(--color-ink)]">
+                <button type="button" onClick={() => onNavigate(item.id)} className="link-line text-[15px] text-[var(--color-ink)]">
                   {item.label}
                 </button>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]">İletişim</p>
-          <ul className="space-y-2 text-sm text-[var(--color-ink)]/85">
+        <div className="md:col-span-3">
+          <p className="mono text-[var(--color-muted)]">İletişim</p>
+          <ul className="mt-5 space-y-2.5 text-[15px] text-[var(--color-ink)]">
             <li>
-              <a href={`tel:${content.contactInfo.phone.replace(/\s/g, '')}`} className="hover:text-[var(--color-ink)]">
+              <a href={`tel:${content.contactInfo.phone.replace(/\s/g, '')}`} className="link-line">
                 {content.contactInfo.phone}
               </a>
             </li>
             <li>
-              <a href={`mailto:${content.contactInfo.email}`} className="hover:text-[var(--color-ink)]">
+              <a href={`mailto:${content.contactInfo.email}`} className="link-line">
                 {content.contactInfo.email}
               </a>
             </li>
             {content.socialLinks.map((link) => (
               <li key={link.id}>
-                <a href={link.href} target="_blank" rel="noreferrer" className="hover:text-[var(--color-ink)]">
+                <a href={link.href} target="_blank" rel="noreferrer" className="link-line">
                   {link.label}
                 </a>
               </li>
@@ -49,15 +49,25 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
           </ul>
         </div>
       </div>
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 border-t border-[var(--color-border)] px-5 py-6 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>© {year} Lunara Medya. Tüm hakları saklıdır.</p>
-        <a href="#/kvkk" className="hover:text-[var(--color-ink)]">
+
+      <div className="container-x overflow-hidden">
+        <p
+          aria-hidden="true"
+          className="font-display pointer-events-none select-none whitespace-nowrap text-center text-[23vw] font-semibold leading-[0.78] tracking-[-0.065em] text-[var(--color-ink)]/[0.07] [font-stretch:125%] xl:text-[19rem]"
+        >
+          LUNARA
+        </p>
+      </div>
+
+      <div className="container-x mono flex flex-col gap-3 border-t border-[var(--color-border)] py-6 text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <p>© {year} Lunara Medya · İstanbul</p>
+        <p>
+          Bu gece {phase.name} · %{Math.round(phase.illumination * 100)}
+        </p>
+        <a href="#/kvkk" className="link-line hover:text-[var(--color-ink)]">
           KVKK Aydınlatma Metni
         </a>
       </div>
-      <p className="font-display pointer-events-none select-none overflow-hidden text-center text-[22vw] font-semibold leading-[0.8] tracking-[-0.06em] text-white/[0.03]" aria-hidden="true">
-        Lunara
-      </p>
     </footer>
   );
 }

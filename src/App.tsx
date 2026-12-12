@@ -250,12 +250,6 @@ function App() {
 
   return (
     <div className="grain relative overflow-x-clip bg-[var(--color-bg)]">
-      <div className="stars pointer-events-none fixed inset-0 -z-0 opacity-60" aria-hidden="true" />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1100px] bg-[radial-gradient(ellipse_at_70%_10%,rgba(109,107,255,0.22),transparent_55%),radial-gradient(ellipse_at_10%_30%,rgba(139,228,255,0.10),transparent_50%)]"
-        aria-hidden="true"
-      />
-
       <Navbar activeSection={activeSection} onNavigate={navigateTo} onOpenLeadModal={openLeadModal} />
 
       <main className="relative">
@@ -303,9 +297,9 @@ function App() {
           />
 
           {selectedPlan ? (
-            <div className="rounded-[22px] border border-[var(--color-border)] bg-white/6 p-4 text-sm text-[var(--color-muted)]">
+            <div className="border-l-2 border-[var(--color-primary)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-muted)]">
               <span className="block text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-primary)]">
-                Seçilen Paket
+                Seçilen paket
               </span>
               <span className="mt-2 block text-lg font-semibold text-[var(--color-ink)]">{selectedPlan.name}</span>
               <span className="mt-1 block text-sm text-[var(--color-primary-strong)]">{selectedPlan.priceTRY}</span>
@@ -313,12 +307,12 @@ function App() {
           ) : null}
 
           <div className="space-y-2">
-            <label htmlFor="lead-service" className="block text-sm font-medium text-[var(--color-ink)]">
+            <label htmlFor="lead-service" className="mono block text-[var(--color-muted)]">
               {selectedPlan ? 'Bu paket için uygun hizmet' : 'İlgilendiğiniz Hizmet'}
             </label>
             <select
               id="lead-service"
-              className="h-12 w-full rounded-[20px] border border-[var(--color-border-strong)] bg-white/6 px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+              className="h-12 w-full [&>option]:bg-[#0d0f15] border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 text-[16px] text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
               {...register('service', { required: 'Hizmet seçimi zorunludur.' })}
             >
               <option value="">Seçiniz</option>
@@ -328,7 +322,7 @@ function App() {
                 </option>
               ))}
             </select>
-            {errors.service?.message ? <p className="text-xs text-rose-600">{errors.service.message}</p> : null}
+            {errors.service?.message ? <p className="text-xs text-[var(--color-danger)]">{errors.service.message}</p> : null}
           </div>
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>

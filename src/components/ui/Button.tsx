@@ -31,13 +31,11 @@ type ButtonAsChild = CommonProps & {
 type ButtonProps = ButtonAsButton | ButtonAsLink | ButtonAsChild;
 
 const variantClasses: Record<Variant, string> = {
-  primary:
-    'bg-[linear-gradient(135deg,var(--color-primary),var(--color-accent))] text-[#06101f] hover:brightness-105 shadow-[0_20px_45px_rgba(111,134,255,0.28)]',
-  secondary:
-    'border border-white/14 bg-white/8 text-white hover:bg-white/12 shadow-[0_18px_36px_rgba(7,11,22,0.28)]',
-  ghost: 'bg-transparent text-[var(--color-ink)] hover:bg-white/6',
+  primary: 'bg-[var(--color-ink)] text-[var(--color-bg)] hover:bg-[var(--color-primary-strong)]',
+  secondary: 'border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:border-[var(--color-ink)]',
+  ghost: 'bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-surface)]',
   outline:
-    'border border-[var(--color-border-strong)] bg-white/4 text-[var(--color-ink)] hover:border-[var(--color-primary)] hover:bg-white/8 hover:text-white',
+    'border border-[var(--color-border-strong)] bg-transparent text-[var(--color-ink)] hover:border-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-bg)]',
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -48,7 +46,7 @@ const sizeClasses: Record<Size, string> = {
 
 function getClassName(variant: Variant, size: Size, className?: string): string {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[0.01em] transition duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060a16]',
+    'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60',
     variantClasses[variant],
     sizeClasses[size],
     className,

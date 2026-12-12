@@ -13,20 +13,20 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 ) {
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-[var(--color-ink)]">
+      <label htmlFor={id} className="mono block text-[var(--color-muted)]">
         {label}
       </label>
       <textarea
         ref={ref}
         id={id}
         className={cn(
-          'min-h-[140px] w-full rounded-[24px] border border-[var(--color-border-strong)] bg-white/6 px-4 py-3 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20',
-          error && 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20',
+          'min-h-[120px] w-full border-0 border-b border-[var(--color-border-strong)] bg-transparent px-0 py-3 text-[16px] leading-7 text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)] focus:outline-none',
+          error && 'border-[var(--color-danger)] focus:border-[var(--color-danger)]',
           className,
         )}
         {...props}
       />
-      {error ? <p className="text-xs text-rose-600">{error}</p> : null}
+      {error ? <p className="text-xs text-[var(--color-danger)]">{error}</p> : null}
     </div>
   );
 });
