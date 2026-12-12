@@ -50,7 +50,7 @@ export function Navbar({ activeSection, onNavigate, onOpenLeadModal }: NavbarPro
                 type="button"
                 onClick={() => go(item.id)}
                 className={cn(
-                  'relative rounded-full px-4 py-2 text-sm font-medium transition-colors',
+                  'relative isolate rounded-full px-4 py-2 text-sm font-medium transition-colors',
                   activeSection === item.id ? 'text-[var(--color-ink)]' : 'text-[var(--color-muted)] hover:text-[var(--color-ink)]',
                 )}
               >

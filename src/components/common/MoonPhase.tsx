@@ -9,8 +9,8 @@ type MoonPhaseProps = {
 export function MoonPhase({ fill, size = 56, id }: MoonPhaseProps) {
   const r = 24;
   const clamped = Math.max(0, Math.min(1, fill));
-  // Aydınlık kısmı soldan sağa kayan gölge dairesiyle maskeliyoruz.
-  const shadowX = 26 + clamped * 52;
+  // Gölge dairesi merkezden sola kaydıkça ayın aydınlık kısmı büyür.
+  const shadowX = 26 - clamped * 50;
 
   return (
     <svg width={size} height={size} viewBox="0 0 52 52" aria-hidden="true">
@@ -23,7 +23,7 @@ export function MoonPhase({ fill, size = 56, id }: MoonPhaseProps) {
         <mask id={`${id}-mask`}>
           <rect width="52" height="52" fill="black" />
           <circle cx="26" cy="26" r={r} fill="white" />
-          {clamped < 1 ? <circle cx={shadowX - 52 + 26} cy="26" r={r} fill="black" /> : null}
+          {clamped < 1 ? <circle cx={shadowX} cy="26" r={r} fill="black" /> : null}
         </mask>
       </defs>
       <circle cx="26" cy="26" r={r} fill="rgba(160,172,255,0.1)" stroke="rgba(160,190,255,0.35)" strokeWidth="1" />
