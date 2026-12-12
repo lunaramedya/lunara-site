@@ -250,12 +250,6 @@ function App() {
 
   return (
     <div className="grain relative overflow-x-clip bg-[var(--color-bg)]">
-      <div className="stars pointer-events-none fixed inset-0 -z-0 opacity-60" aria-hidden="true" />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1100px] bg-[radial-gradient(ellipse_at_70%_10%,rgba(109,107,255,0.22),transparent_55%),radial-gradient(ellipse_at_10%_30%,rgba(139,228,255,0.10),transparent_50%)]"
-        aria-hidden="true"
-      />
-
       <Navbar activeSection={activeSection} onNavigate={navigateTo} onOpenLeadModal={openLeadModal} />
 
       <main className="relative">
@@ -303,12 +297,12 @@ function App() {
           />
 
           {selectedPlan ? (
-            <div className="rounded-[22px] border border-[var(--color-border)] bg-white/6 p-4 text-sm text-[var(--color-muted)]">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-primary)]">
+            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm text-[var(--color-muted)]">
+              <span className="eyebrow block">
                 Seçilen Paket
               </span>
               <span className="mt-2 block text-lg font-semibold text-[var(--color-ink)]">{selectedPlan.name}</span>
-              <span className="mt-1 block text-sm text-[var(--color-primary-strong)]">{selectedPlan.priceTRY}</span>
+              <span className="mt-1 block text-sm text-[var(--color-muted)]">{selectedPlan.priceTRY}</span>
             </div>
           ) : null}
 
@@ -318,7 +312,7 @@ function App() {
             </label>
             <select
               id="lead-service"
-              className="h-12 w-full rounded-[20px] border border-[var(--color-border-strong)] bg-white/6 px-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+              className="h-12 w-full rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 text-[15px] text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:outline-none"
               {...register('service', { required: 'Hizmet seçimi zorunludur.' })}
             >
               <option value="">Seçiniz</option>

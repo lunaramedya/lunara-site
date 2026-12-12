@@ -99,25 +99,25 @@ export const services: ServiceItem[] = [
 export const phases: PhaseStep[] = [
   {
     id: 'new-moon',
-    phase: 'Yeni Ay',
+    phase: 'Başlangıç',
     title: 'Keşif',
     description: 'Hedefinizi, teklifinizi, kitlenizi ve bugünkü dijital durumunuzu birlikte netleştiriyoruz.',
   },
   {
     id: 'crescent',
-    phase: 'Hilal',
+    phase: 'Hazırlık',
     title: 'Kurgu',
     description: 'Mesaj, kreatif, reklam ve site yapısını tek bir plana bağlıyoruz.',
   },
   {
     id: 'half-moon',
-    phase: 'İlk Dördün',
+    phase: 'Lansman',
     title: 'Yayın',
     description: 'Site ve kampanyalar yayına alınır, ölçüm altyapısı devreye girer.',
   },
   {
     id: 'full-moon',
-    phase: 'Dolunay',
+    phase: 'Sürekli',
     title: 'Büyüme',
     description: 'Veriye bakarak zayıf parçaları güçlendiriyor, çalışanı büyütüyoruz.',
   },

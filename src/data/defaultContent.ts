@@ -52,7 +52,7 @@ export const defaultContent = {
   },
   processSection: {
     badge: 'Süreç',
-    title: 'Yeni aydan dolunaya, dört net adım.',
+    title: 'Dört adımlı, net bir çalışma düzeni.',
     subtitle: 'Dağınık revize döngüleri yerine, net teslim ve düzenli iyileştirme ritmiyle ilerliyoruz.',
   },
   casesSection: {
@@ -81,8 +81,8 @@ export const defaultContent = {
     subtitle: 'Formu doldurun; size uygun modeli ve ilk adımları netleştirip dönüş yapalım.',
   },
   finalCtaSection: {
-    title: 'Sıradaki dolunay',
-    titleAccent: 'sizin olsun.',
+    title: 'Nereden başlayacağınızı',
+    titleAccent: 'birlikte belirleyelim.',
     subtitle: 'İlk görüşmede işletmenizi dinliyor, nereden başlamanız gerektiğini birlikte belirliyoruz.',
   },
   contactFormOptions: {

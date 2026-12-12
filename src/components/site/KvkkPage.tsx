@@ -19,19 +19,19 @@ export function KvkkPage() {
             <ArrowLeft size={16} /> Siteye dön
           </a>
         </div>
-        <h1 className="font-display text-4xl font-semibold tracking-[-0.03em] text-[var(--color-ink)] md:text-5xl">
+        <h1 className="font-display text-4xl font-medium tracking-[-0.035em] text-[var(--color-ink)] md:text-5xl">
           {content.kvkkPage.title}
         </h1>
-        <p className="rounded-2xl border border-[var(--color-border-strong)] bg-white/[0.03] p-4 text-sm text-[var(--color-muted)]">
+        <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-sm leading-6 text-[var(--color-muted)]">
           {content.kvkkPage.note}
         </p>
         <div className="space-y-8">
           {content.kvkkSections.map((item) => (
             <section key={item.id} className="space-y-2">
-              <h2 className="font-display text-xl font-semibold text-[var(--color-ink)]">
+              <h2 className="text-lg font-medium text-[var(--color-ink)]">
                 {item.heading}
               </h2>
-              <p className="text-sm leading-7 text-[var(--color-muted)]">
+              <p className="text-[15px] leading-7 text-[var(--color-muted)]">
                 {item.body}
               </p>
             </section>

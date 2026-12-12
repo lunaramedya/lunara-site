@@ -40,7 +40,7 @@ const defaults: FormValues = {
 };
 
 const fieldClass =
-  'peer h-14 w-full rounded-2xl border border-[var(--color-border)] bg-white/[0.03] px-4 pt-4 text-sm text-[var(--color-ink)] placeholder-transparent transition focus:border-[var(--color-primary)] focus:bg-white/[0.05] focus:outline-none';
+  'peer h-14 w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 pt-4 text-[15px] text-[var(--color-ink)] placeholder-transparent transition focus:border-[var(--color-ink)] focus:bg-white focus:outline-none';
 
 function FloatingField({
   id,
@@ -63,7 +63,7 @@ function FloatingField({
         <input id={id} type={type} placeholder={label} className={cn(fieldClass, error && 'border-[var(--color-danger)]')} {...register(id, rules)} />
         <label
           htmlFor={id}
-          className="pointer-events-none absolute left-4 top-2 text-[11px] text-[var(--color-muted)] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[var(--color-primary)]"
+          className="pointer-events-none absolute left-4 top-2 text-[11px] text-[var(--color-muted)] transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-2 peer-focus:text-[11px] peer-focus:text-[var(--color-ink)]"
         >
           {label}
         </label>
@@ -93,7 +93,7 @@ function ChipGroup({
         {options.map((option) => (
           <label key={option} className="cursor-pointer">
             <input type="radio" value={option} className="peer sr-only" {...register(name, { required: 'Lütfen bir seçim yapın.' })} />
-            <span className="inline-block rounded-full border border-[var(--color-border)] px-4 py-2 text-sm text-[var(--color-muted)] transition peer-checked:border-transparent peer-checked:bg-[var(--color-ink)] peer-checked:text-[#05071a] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
+            <span className="inline-block rounded-full border border-[var(--color-border)] px-4 py-2 text-sm text-[var(--color-muted)] transition peer-checked:border-[var(--color-ink)] peer-checked:bg-[var(--color-ink)] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-primary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-ink)]">
               {option}
             </span>
           </label>
@@ -146,15 +146,15 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
   ];
 
   return (
-    <Section id="contact">
+    <Section id="contact" className="bg-[var(--color-bg-soft)]">
       <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
         <div className="space-y-10 lg:sticky lg:top-32 lg:self-start">
           <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--color-primary)]">
-              <span className="h-px w-8 bg-[var(--color-primary)]/60" />
-              {section.badge}
-            </span>
-            <h2 className="font-display text-4xl leading-[1.02] tracking-[-0.03em] text-[var(--color-ink)] sm:text-5xl">
+            <p className="eyebrow flex items-center gap-3 border-t border-[var(--color-border-strong)] pt-5">
+              <span className="tabular-nums text-[var(--color-ink)]">07</span>
+              <span>{section.badge}</span>
+            </p>
+            <h2 className="font-display text-[clamp(2.1rem,4vw,3.4rem)] font-medium leading-[1.04] tracking-[-0.035em] text-[var(--color-ink)]">
               {section.title}
             </h2>
             <p className="text-base leading-7 text-[var(--color-muted)]">
@@ -162,7 +162,7 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
             </p>
           </div>
 
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
             {channels.map(({ icon: Icon, label, value, href }) => (
               <li key={label}>
                 <a
@@ -170,14 +170,14 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
                   target={href.startsWith('http') ? '_blank' : undefined}
                   rel="noreferrer"
                   onClick={() => logEvent({ eventType: 'cta', eventName: 'contact_channel_click', metadata: { channel: label } })}
-                  className="group flex items-center gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-border-strong)]"
+                  className="group flex items-center gap-4 py-4 transition"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.05] text-[var(--color-primary)]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-ink)]">
                     <Icon size={18} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs text-[var(--color-muted)]">{label}</span>
-                    <span className="block truncate text-sm font-medium text-[var(--color-ink)]">{value}</span>
+                    <span className="block truncate text-[15px] font-medium text-[var(--color-ink)]">{value}</span>
                   </span>
                   <ArrowUpRight size={16} className="text-[var(--color-muted)] transition group-hover:text-[var(--color-ink)]" />
                 </a>
@@ -192,8 +192,8 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           animate={emphasized ? { scale: [1, 1.01, 1] } : undefined}
           transition={{ duration: 0.6 }}
           className={cn(
-            'space-y-8 rounded-[32px] border bg-[var(--color-surface)] p-6 backdrop-blur md:p-9',
-            emphasized ? 'border-[var(--color-primary)]' : 'border-[var(--color-border)]',
+            'space-y-8 rounded-2xl border bg-[var(--color-surface)] p-6 shadow-[0_24px_60px_-40px_rgba(13,15,28,0.35)] md:p-10',
+            emphasized ? 'border-[var(--color-ink)]' : 'border-[var(--color-border)]',
           )}
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -227,7 +227,7 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
               id="message"
               rows={4}
               className={cn(
-                'w-full rounded-2xl border border-[var(--color-border)] bg-white/[0.03] p-4 text-sm text-[var(--color-ink)] focus:border-[var(--color-primary)] focus:outline-none',
+                'w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-[15px] text-[var(--color-ink)] focus:border-[var(--color-ink)] focus:bg-white focus:outline-none',
                 errors.message && 'border-[var(--color-danger)]',
               )}
               {...register('message', { required: 'Mesaj zorunludur.', minLength: { value: 10, message: 'En az 10 karakter yazın.' } })}
@@ -237,9 +237,9 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
 
           <div className="space-y-1">
             <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-[var(--color-muted)]">
-              <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-primary)]" {...register('kvkk', { required: 'Devam etmek için aydınlatma metnini okuduğunuzu onaylayın.' })} />
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-ink)]" {...register('kvkk', { required: 'Devam etmek için aydınlatma metnini okuduğunuzu onaylayın.' })} />
               <span>
-                <a href="#/kvkk" target="_blank" rel="noreferrer" className="text-[var(--color-ink)] underline decoration-[var(--color-primary)] underline-offset-4">
+                <a href="#/kvkk" target="_blank" rel="noreferrer" className="text-[var(--color-ink)] underline decoration-[var(--color-border-strong)] underline-offset-4">
                   KVKK Aydınlatma Metni
                 </a>
                 ’ni okudum; bilgilerimin talebime dönüş yapılması amacıyla işlenmesini anladım.
@@ -251,7 +251,7 @@ export function Contact({ emphasized }: { emphasized: boolean }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(120deg,#8be4ff,#b49cff_60%,#ffd9f5)] text-base font-semibold text-[#05071a] transition hover:brightness-110 disabled:opacity-60"
+            className="group inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] text-base font-medium text-white transition hover:bg-[var(--color-navy-soft)] disabled:opacity-60"
           >
             {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
             <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

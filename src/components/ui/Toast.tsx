@@ -36,10 +36,8 @@ export function Toast({
       {open ? (
         <motion.div
           className={cn(
-            'fixed right-4 top-4 z-[90] w-[min(calc(100vw-2rem),24rem)] overflow-hidden rounded-[24px] border px-4 py-4 text-sm shadow-[0_24px_60px_rgba(2,8,20,0.45)] backdrop-blur-xl md:right-6 md:top-6',
-            isSuccess
-              ? 'border-[rgba(135,255,195,0.22)] bg-[linear-gradient(180deg,rgba(8,16,30,0.96),rgba(5,10,20,0.98))] text-white'
-              : 'border-[rgba(255,120,145,0.24)] bg-[linear-gradient(180deg,rgba(24,10,18,0.96),rgba(16,7,13,0.98))] text-white',
+            'fixed right-4 top-4 z-[90] w-[min(calc(100vw-2rem),24rem)] overflow-hidden rounded-2xl border px-4 py-4 text-sm shadow-[0_24px_60px_-20px_rgba(13,15,28,0.5)] md:right-6 md:top-6',
+            'border-white/10 bg-[#0f1433] text-white',
           )}
           initial={{ y: -12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
