@@ -1,143 +1,110 @@
 import {
-  blogPosts,
   caseStudies,
   contactInfo,
-  creatorLayerItems,
   faqs,
-  growthStages,
-  legalLinks,
+  kvkkSections,
+  marqueeItems,
   navItems,
+  phases,
   pricingPlans,
   problemItems,
-  processSteps,
+  services,
   socialLinks,
-  stats,
-  systemSteps,
 } from './siteData';
 
 export const defaultContent = {
   navItems,
-  stats,
+  marqueeItems,
   problemItems,
-  systemSteps,
-  growthStages,
-  creatorLayerItems,
-  processSteps,
+  services,
+  phases,
   caseStudies,
   pricingPlans,
   faqs,
-  blogPosts,
   contactInfo,
   socialLinks,
-  legalLinks,
+  kvkkSections,
   cta: {
-    primary: 'Growth Fit Görüşmesi Planla',
-    secondary: "WhatsApp'tan Hızlı Ön Değerlendirme",
+    primary: 'Ön görüşme planla',
+    secondary: "WhatsApp'tan yaz",
   },
   hero: {
-    badge: 'Boutique Growth Operator',
-    title: 'Reklam bütçenizi görünürlüğe değil,',
-    highlight: 'müşteri akışına çeviren sistemi kuruyoruz.',
+    badge: 'İstanbul · Reklam + Yazılım Stüdyosu',
+    titleStart: 'Markanızı',
+    titleAccent: 'görünür',
+    titleEnd: 'değil, seçilen yapıyoruz.',
     subtitle:
-      'Lunara Medya; Meta Ads, dönüşüm odaklı landing sayfalar ve creator-performans katmanını tek operasyonda birleştirir. Hedefimiz net: daha nitelikli talep, daha güçlü güven, daha yüksek kapanış potansiyeli.',
+      'Web sitesi, performans reklamı, sosyal medya ve yazılımı tek ekipte topluyoruz. Siz işinize odaklanın; müşterinin sizi bulduğu, güvendiği ve ulaştığı yolu biz kuralım.',
+    secondaryCta: 'Neler yapıyoruz?',
+    orbitTags: ['Meta Ads', 'Web Sitesi', 'Reels', 'Landing', 'Otomasyon', 'Sosyal Medya'],
   },
-  problemSection: {
-    badge: 'Gerçek Problem',
-    title: 'Neden iyi işletmeler dijitalde zayıf sonuç alıyor?',
-    subtitle:
-      'Çoğu marka reklamı artırıyor ama sistemi kurmuyor. Sonuç: yükselen maliyet, düşük lead kalitesi ve dağınık satış akışı.',
-    cta: 'Sistemsiz trafiği bırak, talep sistemini kuralım.',
-  },
-  systemSection: {
-    badge: 'Demand Operating System',
-    title: 'Hizmet listesi değil, işletilen büyüme modeli.',
-    subtitle:
-      'Reklamdan müşteriye uzanan talep hattını tek bir operasyon disipliniyle kuruyor, ölçüyor ve iyileştiriyoruz.',
-    cta: 'Sadece kampanya değil, işletilen büyüme altyapısı istiyorum.',
+  manifesto: {
+    badge: 'Neden Lunara',
+    text:
+      'Çoğu işletme reklama para verir ama müşteriyi karşılayacak bir site, net bir teklif ve takip eden bir süreç kurmaz. Biz bu parçaları tek bir sistemde birleştiriyoruz.',
   },
   servicesSection: {
-    badge: 'Growth Stages',
-    title: 'Büyüme Aşamaları',
-    subtitle:
-      'Her marka aynı noktadan başlamaz. Hangi aşamada olduğunuzu netleyip doğru yatırımla ilerleriz.',
-    cta: 'Markanızın doğru aşamasını birlikte netleştirelim.',
-  },
-  creatorSection: {
-    badge: 'Creator Performance Layer',
-    title: 'Creator yaklaşımını içerik değil, performans katmanı olarak kuruyoruz.',
-    subtitle:
-      'Bu yapı, reklam performansını artırmak için kontrollü biçimde geliştirdiğimiz stratejik bir katmandır.',
-    honestyTitle: 'Dürüst not',
-    honestyText:
-      'Geniş ölçekli creator ağı iddiası sunmuyoruz. Bu katmanı seçili projelerde kontrollü şekilde devreye alıyor ve veriye göre büyütüyoruz.',
-    cta: 'Creator katmanını performans için nasıl konumlarız, birlikte değerlendirelim.',
-  },
-  casesSection: {
-    badge: 'Vaka Hikayeleri',
-    title: 'Tasarım değil, ticari etki odaklı dönüşümler.',
-    subtitle:
-      'Metrik uydurmadan; karar akışı, güven algısı ve dönüşüm hazırlığını nasıl güçlendirdiğimizi gösteriyoruz.',
-  },
-  packagesSection: {
-    badge: 'Çalışma Modelleri',
-    title: 'Hizmet değil, sonuç odaklı modeller',
-    subtitle:
-      'Paketler başlangıç çerçevesidir. Kapsam, hedef ve operasyon ihtiyacına göre keşif sonrasında netleştirilir.',
-    footnote:
-      'Paket bedelleri hizmet kapsamıdır. Reklam bütçesi platformlara ayrıca ödenir.',
+    badge: 'Hizmetler',
+    title: 'Tek ekip, uçtan uca dijital büyüme.',
+    subtitle: 'Ayrı ayrı ajanslarla uğraşmayın. Siteniz, reklamınız ve içeriğiniz aynı masada planlanır.',
+    ctaTitle: 'Hepsi tek çatı altında',
+    ctaText: 'Hangi parçadan başlamanız gerektiğini ilk görüşmede birlikte netleştirelim.',
   },
   processSection: {
-    badge: '4 Adımda Operasyon',
-    title: 'Planlı, ölçülebilir ve karar odaklı ilerleme',
+    badge: 'Süreç',
+    title: 'Yeni aydan dolunaya, dört net adım.',
+    subtitle: 'Dağınık revize döngüleri yerine, net teslim ve düzenli iyileştirme ritmiyle ilerliyoruz.',
+  },
+  casesSection: {
+    badge: 'Seçili işler',
+    title: 'Birlikte çalıştığımız markalar.',
+    subtitle: 'Uydurma metrik yok. Neyi değiştirdiğimizi ve ne işe yaradığını anlatıyoruz.',
+    demoTitle: 'Sıradaki sizin işletmeniz.',
+    demoText: 'İşletmenize özel bir demo site taslağı hazırlayalım; beğenirseniz birlikte yayına alalım.',
+    demoCta: 'Demo talep et',
+  },
+  packagesSection: {
+    badge: 'Paketler',
+    title: 'Şeffaf başlangıç modelleri.',
     subtitle:
-      'Dağınık revize döngüleri yerine, net teslim ve düzenli optimizasyon ritmiyle ilerliyoruz.',
+      'Paketler başlangıç çerçevesidir. Kapsam, hedef ve ihtiyaca göre keşif görüşmesinde netleşir.',
+    footnote: 'Paket bedelleri hizmet kapsamıdır. Reklam bütçesi platformlara ayrıca ödenir.',
   },
   faqSection: {
     badge: 'SSS',
-    title: 'Karar öncesi en kritik sorular',
-    subtitle: 'Çalışma modeli, bütçe, süre ve beklenti yönetimiyle ilgili net cevaplar.',
+    title: 'Karar vermeden önce.',
+    subtitle: 'Çalışma modeli, bütçe ve süreyle ilgili en çok sorulanlar.',
   },
   contactSection: {
-    badge: 'Growth Fit Formu',
-    title: 'Markanız için gelir odaklı büyüme çerçevesini çıkaralım',
-    subtitle:
-      'Formu doldurun, size uygun modeli ve ilk 90 günün operasyon planını net biçimde paylaşalım.',
-    formBadge: 'Project Intake',
-    formTitle: 'Birkaç net bilgi bırakın,',
-    formHighlight: 'doğru modeli birlikte belirleyelim.',
-    directBadge: 'Direct Line',
-    directTitle: 'Hızlı değerlendirme,',
-    directSubtitle: 'net yönlendirme.',
+    badge: 'İletişim',
+    title: 'Projenizi anlatın, yol haritasını birlikte çizelim.',
+    subtitle: 'Formu doldurun; size uygun modeli ve ilk adımları netleştirip dönüş yapalım.',
   },
   finalCtaSection: {
-    badge: 'Karar Noktası',
-    title: 'Markanız için growth operasyonunu başlatmaya hazırsanız, şimdi konuşalım.',
-    subtitle:
-      'Yüzeysel ajans hizmeti yerine, talep ve müşteri akışı kuran bir sistem istiyorsanız ilk adımı birlikte atalım.',
+    title: 'Sıradaki dolunay',
+    titleAccent: 'sizin olsun.',
+    subtitle: 'İlk görüşmede işletmenizi dinliyor, nereden başlamanız gerektiğini birlikte belirliyoruz.',
   },
   contactFormOptions: {
-    sectorOptions: [
-      'Güzellik / Estetik',
-      'Klinik / Sağlık Hizmeti',
-      'Premium Hizmet İşletmesi',
-      'Kişisel Marka',
-      'Diğer',
-    ],
-    serviceOptions: ['Foundation Launch', 'Demand Engine', 'Growth Operator', 'Özel Kapsam Değerlendirme'],
+    sectorOptions: ['Yeme-İçme', 'Güzellik / Bakım', 'Sağlık / Klinik', 'Eğitim', 'Otomotiv', 'Hizmet', 'Perakende', 'Diğer'],
+    serviceOptions: ['Web Sitesi', 'Performans Reklamı', 'Sosyal Medya', 'Reels & İçerik', 'Yazılım & Otomasyon', 'Hepsi'],
     budgetOptions: [
       'Henüz belirlenmedi',
       '15.000 TL altı',
-      '15.000 TL - 30.000 TL',
-      '30.000 TL - 60.000 TL',
+      '15.000 - 30.000 TL',
+      '30.000 - 60.000 TL',
       '60.000 TL ve üzeri',
     ],
-    goalOptions: ['Daha fazla lead', 'Daha fazla randevu', 'Satış dönüşümünü artırma', 'Premium marka otoritesi'],
-    creatorSupportOptions: ['Evet, değerlendirilebilir', 'Hayır, şu an gerek yok', 'Stratejiye göre karar verelim'],
+    goalOptions: ['Daha fazla müşteri', 'Daha fazla randevu', 'Satışları artırmak', 'Marka bilinirliği'],
+    creatorSupportOptions: ['Evet', 'Hayır', 'Birlikte karar verelim'],
+  },
+  kvkkPage: {
+    title: 'KVKK Aydınlatma Metni',
+    note: 'Bu metin taslaktır. Köşeli parantez içindeki alanlar şirket bilgileri netleştiğinde doldurulacaktır.',
   },
   footer: {
     description:
-      'Lunara Medya, premium hizmet markaları için reklam, landing ve creator-performans katmanını birleştirerek talep sistemi kurar.',
-    ctaLabel: 'Growth Fit Görüşmesi Planla',
+      'Lunara Medya; web, performans reklamı, sosyal medya ve yazılımı tek ekipte birleştiren İstanbul merkezli bir dijital stüdyodur.',
   },
 };
 

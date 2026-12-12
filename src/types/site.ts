@@ -10,43 +10,29 @@ export type ProblemItem = {
   description: string;
 };
 
-export type SystemStep = {
+export type ServiceItem = {
   id: string;
   title: string;
   description: string;
+  tags: string[];
 };
 
-export type GrowthStage = {
+export type PhaseStep = {
   id: string;
-  title: string;
-  bestFor: string;
-  build: string;
-  outcome: string;
-  points: string[];
-};
-
-export type CreatorLayerItem = {
-  id: string;
+  phase: string;
   title: string;
   description: string;
 };
-
-export type ProcessStep = {
-  id: string;
-  title: string;
-  description: string;
-};
-
-export type CaseCategory = string;
 
 export type CaseStudy = {
   id: string;
   title: string;
-  category: CaseCategory;
+  category: string;
   challenge: string;
   changed: string;
   impact: string;
   image?: string;
+  monogram?: string;
 };
 
 export type PricingPlan = {
@@ -67,13 +53,10 @@ export type FaqItem = {
   answer: string;
 };
 
-export type BlogPost = {
+export type LegalSection = {
   id: string;
-  title: string;
-  category: 'Reklam' | 'Yazılım' | 'Strateji';
-  excerpt: string;
-  readTime: string;
-  image: string;
+  heading: string;
+  body: string;
 };
 
 export type ContactInfo = {

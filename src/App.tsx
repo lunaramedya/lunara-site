@@ -1,20 +1,20 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { PricingPlan } from './types/site';
-import { Footer } from './components/layout/Footer';
-import { Navbar } from './components/layout/Navbar';
-import { CaseStudiesSection } from './components/sections/CaseStudiesSection';
-import { ContactSection } from './components/sections/ContactSection';
-import { CreatorAdvantageSection } from './components/sections/CreatorAdvantageSection';
-import { FAQSection } from './components/sections/FAQSection';
-import { FinalCTASection } from './components/sections/FinalCTASection';
+import { Contact } from './components/site/Contact';
+import { Faq } from './components/site/Faq';
+import { FinalCta } from './components/site/FinalCta';
+import { Footer } from './components/site/Footer';
+import { Hero } from './components/site/Hero';
+import { KvkkPage } from './components/site/KvkkPage';
+import { Manifesto } from './components/site/Manifesto';
+import { Marquee } from './components/site/Marquee';
+import { Navbar } from './components/site/Navbar';
+import { Packages } from './components/site/Packages';
+import { Process } from './components/site/Process';
+import { Services } from './components/site/Services';
+import { Work } from './components/site/Work';
 import { FloatingWhatsApp } from './components/sections/FloatingWhatsApp';
-import { HeroSection } from './components/sections/HeroSection';
-import { PackagesSection } from './components/sections/PackagesSection';
-import { ProblemSection } from './components/sections/ProblemSection';
-import { ProcessSection } from './components/sections/ProcessSection';
-import { ServicesSection } from './components/sections/ServicesSection';
-import { SystemSection } from './components/sections/SystemSection';
 import { Button } from './components/ui/Button';
 import { Input } from './components/ui/Input';
 import { Modal } from './components/ui/Modal';
@@ -23,8 +23,6 @@ import { useActiveSection } from './hooks/useActiveSection';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { submitContactForm } from './utils/contactApi';
 import { logEvent } from './utils/logging';
-
-const AdminApp = lazy(() => import('./admin/AdminApp').then((mod) => ({ default: mod.AdminApp })));
 
 type LeadFormValues = {
   name: string;
@@ -41,31 +39,33 @@ type ToastState = {
 };
 
 const defaultLeadServiceOptions = [
-  'Foundation Launch',
-  'Demand Engine',
-  'Growth Operator',
-  'Özel Kapsam Değerlendirme',
+  'Web Sitesi',
+  'Performans Reklamı',
+  'Sosyal Medya',
+  'Reels & İçerik',
+  'Yazılım & Otomasyon',
+  'Demo site talebi',
+  'Henüz emin değilim',
 ];
 
 const planScopedServiceOptions: Record<string, string[]> = {
-  foundation: ['Foundation Launch', 'Demand Engine'],
-  demand: ['Demand Engine', 'Growth Operator'],
-  operator: ['Growth Operator', 'Özel Kapsam Değerlendirme'],
+  foundation: ['Başlangıç paketi', 'Büyüme paketi'],
+  demand: ['Büyüme paketi', 'Operasyon paketi'],
+  operator: ['Operasyon paketi', 'Özel kapsam'],
 };
 
-const observedSections = [
-  'hero',
-  'problem',
-  'system',
-  'stages',
-  'creator',
-  'cases',
-  'packages',
-  'process',
-  'faq',
-  'contact',
-  'final-cta',
-];
+const observedSections = ['hero', 'manifesto', 'services', 'process', 'work', 'packages', 'faq', 'contact', 'final-cta'];
+
+type Page = 'site' | 'kvkk';
+
+function readPage(): Page {
+  if (typeof window === 'undefined') {
+    return 'site';
+  }
+  const hash = window.location.hash;
+  if (hash.startsWith('#/kvkk')) return 'kvkk';
+  return 'site';
+}
 const defaultLeadValues: LeadFormValues = { name: '', phone: '', service: '' };
 const defaultToastState: ToastState = { open: false, type: 'success', title: '', message: '' };
 
@@ -91,9 +91,7 @@ function isPricingPlan(value: unknown): value is PricingPlan {
 }
 
 function App() {
-  const [isAdminPage, setIsAdminPage] = useState(
-    typeof window !== 'undefined' && window.location.hash.startsWith('#/admin'),
-  );
+  const [page, setPage] = useState<Page>(readPage);
   const [isLeadModalOpen, setLeadModalOpen] = useState(false);
   const [isContactHighlighted, setContactHighlighted] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
@@ -158,7 +156,7 @@ function App() {
 
   useEffect(() => {
     const handleHashChange = () => {
-      setIsAdminPage(window.location.hash.startsWith('#/admin'));
+      setPage(readPage());
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -242,37 +240,35 @@ function App() {
 
   const activeLeadServiceOptions = getLeadServiceOptions(selectedPlan);
 
-  if (isAdminPage) {
+  if (page === 'kvkk') {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[var(--color-bg)]" />}>
-        <AdminApp />
-      </Suspense>
+      <div className="grain relative bg-[var(--color-bg)]">
+        <KvkkPage />
+      </div>
     );
   }
 
   return (
-    <div className="relative overflow-x-clip bg-[var(--color-bg)]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] bg-[radial-gradient(circle_at_14%_0%,rgba(123,161,187,0.18),transparent_30%),radial-gradient(circle_at_84%_8%,rgba(216,200,163,0.16),transparent_24%),linear-gradient(180deg,rgba(255,255,255,0.015),transparent_55%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-[22rem] -z-10 h-[920px] bg-[radial-gradient(circle_at_74%_22%,rgba(123,161,187,0.09),transparent_24%),radial-gradient(circle_at_22%_14%,rgba(216,200,163,0.08),transparent_22%)]" />
-
-      <Navbar
-        activeSection={activeSection}
-        onNavigate={navigateTo}
-        onOpenLeadModal={openLeadModal}
+    <div className="grain relative overflow-x-clip bg-[var(--color-bg)]">
+      <div className="stars pointer-events-none fixed inset-0 -z-0 opacity-60" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1100px] bg-[radial-gradient(ellipse_at_70%_10%,rgba(109,107,255,0.22),transparent_55%),radial-gradient(ellipse_at_10%_30%,rgba(139,228,255,0.10),transparent_50%)]"
+        aria-hidden="true"
       />
 
-      <main>
-        <HeroSection onNavigate={navigateTo} onOpenLeadModal={openLeadModal} />
-        <ProblemSection />
-        <SystemSection />
-        <ServicesSection />
-        <CreatorAdvantageSection />
-        <CaseStudiesSection />
-        <PackagesSection onOpenLeadModal={openLeadModal} />
-        <ProcessSection />
-        <FAQSection />
-        <ContactSection emphasized={isContactHighlighted} />
-        <FinalCTASection onOpenLeadModal={openLeadModal} />
+      <Navbar activeSection={activeSection} onNavigate={navigateTo} onOpenLeadModal={openLeadModal} />
+
+      <main className="relative">
+        <Hero onNavigate={navigateTo} onOpenLeadModal={openLeadModal} />
+        <Marquee />
+        <Manifesto />
+        <Services onOpenLeadModal={openLeadModal} />
+        <Process />
+        <Work onOpenLeadModal={openLeadModal} />
+        <Packages onOpenLeadModal={openLeadModal} />
+        <Faq />
+        <Contact emphasized={isContactHighlighted} />
+        <FinalCta onOpenLeadModal={openLeadModal} />
       </main>
 
       <Footer onNavigate={navigateTo} />
@@ -281,7 +277,7 @@ function App() {
       <Modal
         open={isLeadModalOpen}
         onClose={closeLeadModal}
-        title={selectedPlan ? `${selectedPlan.name} - Growth Fit` : 'Growth Fit Görüşmesi'}
+        title={selectedPlan ? `${selectedPlan.name} paketi` : 'Ön görüşme planlayalım'}
       >
         <form className="space-y-4" onSubmit={handleSubmit(handleLeadSubmit)} noValidate>
           <Input
@@ -336,7 +332,7 @@ function App() {
           </div>
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Gönderiliyor...' : 'Growth Fit Görüşmesi Planla'}
+            {isSubmitting ? 'Gönderiliyor...' : 'Beni arayın'}
           </Button>
         </form>
       </Modal>

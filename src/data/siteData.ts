@@ -1,32 +1,34 @@
 import type {
-  BlogPost,
   CaseStudy,
   ContactInfo,
-  CreatorLayerItem,
   FaqItem,
-  GrowthStage,
+  LegalSection,
   NavItem,
+  PhaseStep,
   PricingPlan,
   ProblemItem,
-  ProcessStep,
+  ServiceItem,
   SocialLink,
-  SystemStep,
 } from '../types/site';
 
 export const navItems: NavItem[] = [
-  { id: 'system', label: 'Sistem', href: '#system' },
-  { id: 'stages', label: 'Büyüme Aşamaları', href: '#stages' },
-  { id: 'cases', label: 'Vaka Hikayeleri', href: '#cases' },
-  { id: 'packages', label: 'Modeller', href: '#packages' },
+  { id: 'services', label: 'Hizmetler', href: '#services' },
+  { id: 'process', label: 'Süreç', href: '#process' },
+  { id: 'work', label: 'İşler', href: '#work' },
+  { id: 'packages', label: 'Paketler', href: '#packages' },
   { id: 'faq', label: 'SSS', href: '#faq' },
   { id: 'contact', label: 'İletişim', href: '#contact' },
 ];
 
-export const stats = [
-  'Beauty ve premium hizmet odaklı uzmanlık',
-  'Reklam + landing + kreatif tek operasyonda',
-  'Butik ekip, yüksek temas, net süreç',
-  'Abartısız vaat, ölçülebilir ilerleme',
+export const marqueeItems: string[] = [
+  'Web Sitesi',
+  'Landing Page',
+  'Meta Ads',
+  'Sosyal Medya Yönetimi',
+  'Reels & İçerik',
+  'Yazılım',
+  'Otomasyon',
+  'Marka Dili',
 ];
 
 export const problemItems: ProblemItem[] = [
@@ -46,136 +48,86 @@ export const problemItems: ProblemItem[] = [
     id: 'problem-content',
     title: 'İçerik var, performans mantığı yok',
     description:
-      'Kreatif üretimi kampanya hedeflerine bağlanmadığında lead kalitesi ve maliyet dengesi bozuluyor.',
+      'Kreatif üretimi kampanya hedeflerine bağlanmadığında talep kalitesi ve maliyet dengesi bozuluyor.',
   },
   {
     id: 'problem-consistency',
     title: 'Mesaj dağınık, güven zayıf',
     description:
-      'Landing, reklam ve sosyal medya farklı dil konuştuğunda premium algı parçalanıyor.',
+      'Site, reklam ve sosyal medya farklı dil konuştuğunda marka algısı parçalanıyor.',
   },
 ];
 
-export const systemSteps: SystemStep[] = [
+export const services: ServiceItem[] = [
   {
-    id: 'offer-clarity',
-    title: 'Offer Clarity',
+    id: 'web',
+    title: 'Web Sitesi & Landing Page',
     description:
-      'Kime ne teklif ettiğinizi, neden sizi seçmeleri gerektiğini ve hangi aksiyonu almalarını istediğinizi netleştiririz.',
+      'Hızlı, mobil öncelikli ve satış odaklı sayfalar. Ziyaretçiyi forma, aramaya ya da WhatsApp’a taşıyan net bir akış kuruyoruz.',
+    tags: ['Kurumsal site', 'Landing', 'Mobil uyum'],
   },
   {
-    id: 'creative-engine',
-    title: 'Paid Creative Engine',
+    id: 'ads',
+    title: 'Performans Reklamı',
     description:
-      'Reklam için tasarlanmış kreatif ve mesaj setleri kurar, test edilebilir bir üretim disiplini oluştururuz.',
+      'Meta reklamlarını hedefe göre kurar, kreatifleri test eder, bütçeyi veriye bakarak yönetiriz.',
+    tags: ['Meta Ads', 'Kreatif test', 'Dönüşüm takibi'],
   },
   {
-    id: 'conversion-surface',
-    title: 'Conversion Surface',
+    id: 'social',
+    title: 'Sosyal Medya Yönetimi',
     description:
-      'Landing sayfaları, form ve WhatsApp akışını tek hedefe bağlayarak karar süresini kısaltırız.',
+      'Marka dilinize uygun içerik planı, paylaşım takvimi ve düzenli hesap yönetimi.',
+    tags: ['İçerik planı', 'Takvim', 'Hesap yönetimi'],
   },
   {
-    id: 'optimization-loop',
-    title: 'Optimization Loop',
+    id: 'content',
+    title: 'Reels & İçerik Üretimi',
     description:
-      'Kampanya verisiyle mesajı, kreatifi ve sayfayı düzenli olarak günceller, düşük etkili parçaları ayıklarız.',
+      'Hem reklamda hem organikte çalışacak kısa videolar: fikir, senaryo, çekim ve kurgu.',
+    tags: ['Reels', 'Senaryo', 'Kurgu'],
+  },
+  {
+    id: 'software',
+    title: 'Yazılım & Otomasyon',
+    description:
+      'Randevu, teklif, form ve müşteri takibini otomatikleştiren, işinize özel yazılım çözümleri.',
+    tags: ['Özel yazılım', 'Entegrasyon', 'Otomasyon'],
   },
 ];
 
-export const growthStages: GrowthStage[] = [
+export const phases: PhaseStep[] = [
   {
-    id: 'foundation-authority',
-    title: 'Aşama 1: Foundation Authority',
-    bestFor: 'Dijitalde güven ve premium konumu hızlıca güçlendirmek isteyen markalar.',
-    build:
-      'Konumlama netliği, teklif dili ve web/landing omurgasıyla satışa hazır bir temel kurulur.',
-    outcome: 'Daha güçlü ilk izlenim ve daha net başvuru niyeti.',
-    points: ['Konumlama netliği', 'Premium web/landing omurgası', 'Net aksiyon akışı'],
+    id: 'new-moon',
+    phase: 'Yeni Ay',
+    title: 'Keşif',
+    description: 'Hedefinizi, teklifinizi, kitlenizi ve bugünkü dijital durumunuzu birlikte netleştiriyoruz.',
   },
   {
-    id: 'demand-engine',
-    title: 'Aşama 2: Demand Engine',
-    bestFor: 'Düzenli talep akışı oluşturmak isteyen işletmeler.',
-    build:
-      'Meta Ads altyapısı, performans kreatif sistemi ve dönüşüm odaklı sayfalar birlikte işletilir.',
-    outcome: 'Daha nitelikli lead akışı ve daha sağlıklı kampanya verimi.',
-    points: ['Meta Ads yapısı', 'Kreatif test sistemi', 'Landing dönüşüm mimarisi'],
+    id: 'crescent',
+    phase: 'Hilal',
+    title: 'Kurgu',
+    description: 'Mesaj, kreatif, reklam ve site yapısını tek bir plana bağlıyoruz.',
   },
   {
-    id: 'scale-operations',
-    title: 'Aşama 3: Scale Operations',
-    bestFor: 'Sürekli optimizasyonla ölçeklenmek isteyen markalar.',
-    build:
-      'Aylık büyüme operasyonu, test ritmi, raporlama ve karar mekanizması tek modelde yönetilir.',
-    outcome: 'Sürdürülebilir performans disiplini ve öngörülebilir büyüme zemini.',
-    points: ['Aylık growth operasyonu', 'Karar odaklı raporlama', 'Sürekli iyileştirme döngüsü'],
-  },
-];
-
-export const creatorLayerItems: CreatorLayerItem[] = [
-  {
-    id: 'creator-match',
-    title: 'Persona Match',
-    description: 'Sektör ve teklif diline uygun creator profilleriyle mesaj güvenini artıran eşleşmeler kurgulanır.',
+    id: 'half-moon',
+    phase: 'İlk Dördün',
+    title: 'Yayın',
+    description: 'Site ve kampanyalar yayına alınır, ölçüm altyapısı devreye girer.',
   },
   {
-    id: 'performance-script',
-    title: 'Performance Script',
-    description: 'Hook, teklif ve açı varyasyonları reklam performansına göre yazılır; içerik üretim öncesi test mantığıyla planlanır.',
-  },
-  {
-    id: 'paid-ready-production',
-    title: 'Paid-Ready Production',
-    description: 'Üretilen içerik, doğrudan reklam yerleşimlerinde çalışacak uzunluk, tempo ve format disipliniyle hazırlanır.',
-  },
-  {
-    id: 'feedback-loop',
-    title: 'Feedback Loop',
-    description: 'Kampanya verisine göre creator briefleri güncellenir; içerik üretimi performans döngüsüne bağlanır.',
-  },
-];
-
-export const processSteps: ProcessStep[] = [
-  {
-    id: 'discovery',
-    title: 'Discovery',
-    description: 'Hedef, teklif, kitle ve mevcut performans gerçekliği netleştirilir.',
-  },
-  {
-    id: 'system-design',
-    title: 'System Design',
-    description: 'Mesaj, kreatif, kampanya ve landing yapısı tek plana bağlanır.',
-  },
-  {
-    id: 'build-launch',
-    title: 'Build & Launch',
-    description: 'Varlıklar yayına alınır, ölçüm altyapısı aktif edilir.',
-  },
-  {
-    id: 'optimize-scale',
-    title: 'Optimize & Scale',
-    description: 'Veriye göre düşük etkili parçalar güçlendirilir, model ölçeklenir.',
+    id: 'full-moon',
+    phase: 'Dolunay',
+    title: 'Büyüme',
+    description: 'Veriye bakarak zayıf parçaları güçlendiriyor, çalışanı büyütüyoruz.',
   },
 ];
 
 export const caseStudies: CaseStudy[] = [
   {
-    id: 'loli',
-    title: 'Loli Nail Studio',
-    category: 'Beauty',
-    challenge:
-      'Marka estetiği güçlüydü ancak dijitalde premium algı ve rezervasyona giden karar akışı yeterince net değildi.',
-    changed:
-      'Hizmet hiyerarşisi, teklif dili ve randevu aksiyonları conversion mantığıyla yeniden kurgulandı.',
-    impact:
-      'İlk izlenim premium seviyede tutarlı hale geldi; kullanıcıların rezervasyon niyeti daha net yönlendirildi.',
-    image: '/loli-logo.jpg',
-  },
-  {
     id: 'master',
     title: 'Master Service',
-    category: 'Automotive',
+    category: 'Otomotiv',
     challenge:
       'Teknik yetkinlik güçlü olmasına rağmen dijitalde servis otoritesini ve hızlı aksiyon akışını hissettiren yapı eksikti.',
     changed:
@@ -184,53 +136,62 @@ export const caseStudies: CaseStudy[] = [
       'Kullanıcılar doğru bilgiye daha hızlı ulaştı; iletişim adımı daha az sürtünme ile tamamlanır hale geldi.',
     image: '/master-logo.png',
   },
+  {
+    id: 'fabrika',
+    title: 'Fabrika Eğitim Akademi',
+    category: 'Eğitim',
+    challenge: '[Doldurulacak: Fabrika Eğitim Akademi için çözdüğümüz problem]',
+    changed: '[Doldurulacak: neler yaptık — web, sosyal medya, reklam?]',
+    impact: '[Doldurulacak: ortaya çıkan sonuç, uydurma rakam olmadan]',
+    monogram: 'FEA',
+  },
 ];
 
 export const pricingPlans: PricingPlan[] = [
   {
     id: 'foundation',
-    name: 'Foundation Launch',
+    name: 'Başlangıç',
     priceTRY: '15.000 ₺',
-    badge: 'Başlangıç Modeli',
-    bestFor: 'Dijital temelini premium bir yapıda toplamak isteyen işletmeler.',
-    description: 'Güven veren dijital temel ve net aksiyon zemini kurar.',
-    outcome: 'Güçlü ilk izlenim + daha net başvuru akışı',
+    badge: 'Dijital temel',
+    bestFor: 'Dijital temelini güçlü bir yapıda toplamak isteyen işletmeler.',
+    description: 'Güven veren bir web varlığı ve net bir iletişim akışı kurar.',
+    outcome: 'Güçlü ilk izlenim, daha net başvuru akışı',
     includes: [
-      'Premium tek sayfa web veya landing kurulumu',
+      'Tek sayfa web sitesi veya landing kurulumu',
       'Mesaj ve teklif hiyerarşisi',
-      'Form/WhatsApp aksiyon akışı',
+      'Form ve WhatsApp aksiyon akışı',
       'Mobil uyum ve hızlı yayına alma',
     ],
   },
   {
     id: 'demand',
-    name: 'Demand Engine',
+    name: 'Büyüme',
     priceTRY: '25.000 ₺',
-    badge: 'Önerilen Model',
-    bestFor: 'Reklam + landing sistemini birlikte çalıştırmak isteyen markalar.',
+    badge: 'En çok tercih edilen',
+    bestFor: 'Reklam ve siteyi birlikte çalıştırmak isteyen markalar.',
     description: 'Talep üretimi için reklam ve dönüşüm katmanını birlikte işletir.',
-    outcome: 'Daha nitelikli lead akışı + daha sağlıklı kampanya verimi',
+    outcome: 'Daha nitelikli talep, daha sağlıklı reklam verimi',
     includes: [
       'Landing + Meta Ads başlangıç altyapısı',
-      'Performans kreatif mesaj seti',
-      'Dönüşüm takibi ve ilk optimizasyon döngüsü',
+      'Performans kreatif ve mesaj seti',
+      'Dönüşüm takibi ve ilk optimizasyon',
       'Aylık performans değerlendirmesi',
     ],
     recommended: true,
   },
   {
     id: 'operator',
-    name: 'Growth Operator',
+    name: 'Operasyon',
     priceTRY: '35.000 ₺',
-    badge: 'Operasyon Modeli',
-    bestFor: 'Sürekli test ve optimizasyonla ölçeklenmek isteyen işletmeler.',
-    description: 'Aylık growth operasyonu ile performans disiplini kurar.',
-    outcome: 'Sürdürülebilir büyüme ritmi + karar odaklı optimizasyon',
+    badge: 'Aylık yönetim',
+    bestFor: 'Sürekli test ve iyileştirmeyle büyümek isteyen işletmeler.',
+    description: 'Aylık büyüme operasyonu ile düzenli bir performans ritmi kurar.',
+    outcome: 'Sürdürülebilir büyüme, veriye dayalı kararlar',
     includes: [
       'Meta Ads aylık yönetim ve optimizasyon',
-      'Kreatif test planı ve iterasyon',
-      'Landing performans iyileştirmeleri',
-      'Haftalık karar toplantısı ve öncelikli destek',
+      'Kreatif test planı ve yenileme',
+      'Site performans iyileştirmeleri',
+      'Haftalık değerlendirme ve öncelikli destek',
     ],
   },
 ];
@@ -240,47 +201,44 @@ export const faqs: FaqItem[] = [
     id: 'f1',
     question: 'Kimlerle çalışıyorsunuz?',
     answer:
-      'Önceliğimiz beauty, estetik, premium hizmet ve kişisel marka segmentleri. Her başvuruda önce proje uyumunu birlikte değerlendiriyoruz.',
+      'Yerel işletmeler, hizmet markaları ve kişisel markalarla çalışıyoruz. Her başvuruda önce proje uyumunu birlikte değerlendiriyoruz.',
   },
   {
     id: 'f2',
-    question: 'Sadece web hizmeti alabilir miyim?',
+    question: 'Sadece web sitesi yaptırabilir miyim?',
     answer:
-      'Evet. Ancak en güçlü etki web + reklam + dönüşüm akışı birlikte kurgulandığında oluşur.',
+      'Evet. Ancak en güçlü etki web, reklam ve dönüşüm akışı birlikte kurgulandığında oluşur.',
   },
   {
     id: 'f3',
     question: 'Reklam bütçesi paket ücretine dahil mi?',
     answer:
-      'Hayır. Paket bedelleri hizmet kapsamıdır. Reklam bütçesi Meta platformlarına ayrı ödenir.',
+      'Hayır. Paket bedelleri hizmet kapsamıdır. Reklam bütçesi platformlara ayrıca ödenir.',
   },
   {
     id: 'f4',
     question: 'Yayın ve teslim süresi neye göre değişiyor?',
     answer:
-      'Kapsam, içerik hazır olma düzeyi ve reklam altyapısına göre değişir. Keşif sonrası net takvim paylaşırız.',
+      'Kapsam, içeriklerin hazır olma düzeyi ve reklam altyapısına göre değişir. Keşif sonrası net takvim paylaşırız.',
   },
   {
     id: 'f5',
     question: 'Sonuçlar ne zaman görünmeye başlar?',
     answer:
-      'Web tarafındaki etki yayına yakın hissedilir. Reklam tarafında sağlıklı yorum için genelde 2-6 hafta veri döngüsü gerekir.',
+      'Web tarafındaki etki yayına yakın hissedilir. Reklam tarafında sağlıklı yorum için genelde 2-6 haftalık veri gerekir.',
   },
   {
     id: 'f6',
     question: 'Uzaktan çalışıyor musunuz?',
-    answer:
-      'Evet. Süreçlerimizi tamamen dijital ve planlı şekilde yönetiyoruz.',
+    answer: 'Evet. Süreçlerimizi dijital ve planlı şekilde yönetiyoruz; İstanbul içinde yüz yüze de görüşebiliriz.',
   },
   {
     id: 'f7',
     question: 'Fiyatlandırma nasıl netleşiyor?',
     answer:
-      'Paketler başlangıç çerçevesidir. Nihai teklif; kapsam, kreatif yoğunluğu ve operasyon ihtiyacına göre netleştirilir.',
+      'Paketler başlangıç çerçevesidir. Nihai teklif; kapsam, içerik yoğunluğu ve operasyon ihtiyacına göre netleşir.',
   },
 ];
-
-export const blogPosts: BlogPost[] = [];
 
 export const contactInfo: ContactInfo = {
   phone: '0546 628 71 11',
@@ -294,7 +252,41 @@ export const socialLinks: SocialLink[] = [
   { id: 'instagram', label: 'Instagram', href: 'https://instagram.com/lunaramedya' },
 ];
 
-export const legalLinks = [
-  { id: 'kvkk', label: 'KVKK', href: '#' },
-  { id: 'privacy', label: 'Gizlilik', href: '#' },
+export const kvkkSections: LegalSection[] = [
+  {
+    id: 'controller',
+    heading: '1. Veri sorumlusu',
+    body:
+      '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Şirket unvanı], [Adres], [MERSİS / Vergi no]. İletişim: [KVKK başvuru e-posta adresi].',
+  },
+  {
+    id: 'data',
+    heading: '2. İşlenen kişisel veriler',
+    body:
+      'Web sitemizdeki formlar aracılığıyla paylaştığınız ad soyad, telefon, e-posta, firma adı, Instagram hesabı ve mesaj içeriği ile site kullanımına ilişkin teknik kayıtlar. [Gerekirse güncellenecek]',
+  },
+  {
+    id: 'purpose',
+    heading: '3. İşleme amaçları',
+    body:
+      'Talebinize dönüş yapmak, teklif hazırlamak, hizmet sözleşmesi öncesi görüşmeleri yürütmek ve sitenin güvenliğini sağlamak. [Hukuki danışmanla netleştirilecek]',
+  },
+  {
+    id: 'basis',
+    heading: '4. Hukuki sebep ve toplama yöntemi',
+    body:
+      'Veriler, web sitesindeki formlar ve iletişim kanalları üzerinden elektronik ortamda toplanır; KVKK m.5/2 kapsamındaki [ilgili hukuki sebepler] dayanak alınır.',
+  },
+  {
+    id: 'transfer',
+    heading: '5. Aktarım',
+    body:
+      'Veriler, hizmet aldığımız barındırma, e-posta ve veri tabanı sağlayıcılarıyla [sağlayıcı adları ve ülkeleri] paylaşılabilir. [Yurt dışı aktarım durumu netleştirilecek]',
+  },
+  {
+    id: 'rights',
+    heading: '6. Haklarınız',
+    body:
+      'KVKK m.11 kapsamındaki haklarınızı kullanmak için [başvuru kanalı] üzerinden bize ulaşabilirsiniz.',
+  },
 ];

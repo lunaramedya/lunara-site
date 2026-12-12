@@ -1,6 +1,6 @@
 # Lunara Medya
 
-İstanbul merkezli, Türkiye geneline hizmet veren premium ajans landing page projesi.
+İstanbul merkezli dijital stüdyo Lunara Medya'nın web sitesi.
 
 ## Teknoloji Yığını
 
@@ -29,18 +29,9 @@ SMTP_PASS=your-app-password
 MAIL_TO=your-account@gmail.com
 ```
 
-## SQL ve Admin Panel
+## Veri tabanı (isteğe bağlı)
 
-Tüm logların ve içeriklerin SQL üzerinde tutulması için `DATABASE_URL` zorunludur. Neon, Supabase veya Render Postgres kullanılabilir.
-
-```bash
-DATABASE_URL=your-postgres-url
-ADMIN_PASSWORD=change-this-password
-```
-
-Admin paneli için tarayıcıda `#/admin` yolunu açın.
-
-Local geliştirmede `npm run dev` altında `/api/contact` endpoint'i çalışır. Vercel deploy'unda aynı endpoint `api/contact.ts` üzerinden serverless function olarak devam eder.
+`DATABASE_URL` tanımlıysa iletişim formu kayıtları ve site olayları Postgres'e yazılır. Eski admin paneli kaldırıldı; içerik şimdilik `src/data/siteData.ts` ve `src/data/defaultContent.ts` dosyalarından yönetilir.
 
 ## Build
 
@@ -51,18 +42,17 @@ npm run preview
 
 ## Bölümler
 
-- Sticky Navbar + Teklif Al Modalı
-- Hero + İstatistikler
-- Social Proof + Yorumlar
-- Hizmetler
-- Süreç
-- Çalışmalar / Case Studies (filtreli)
+- Kayan menü + Teklif modalı
+- Hero (yörüngeli ay animasyonu)
+- Hizmet bandı (marquee)
+- Manifesto + problemler
+- Hizmetler (bento ızgara)
+- Süreç (ay evreleri)
+- Seçili işler + demo kartı
 - Paketler
 - SSS
-- Blog Önizleme
-- İletişim Formu + Harita
-- Sabit WhatsApp CTA
-- Footer
+- İletişim formu (KVKK onaylı)
+- Kapanış çağrısı, footer, KVKK sayfası (`#/kvkk`)
 
 ## Özelleştirme Notları
 
