@@ -225,7 +225,7 @@ export function Dashboard({ status, onAuthError }: { status: Status | null; onAu
       </Card>
       {status ? (
         <p className="text-xs text-[var(--color-muted)]">
-          Bugünkü kullanım: Google arama {status.usage.places_arama ?? 0}/{status.settings.discovery.dailyPlacesLimit}, ayrıntı {status.usage.places_ayrinti ?? 0}, site incelemesi {status.usage.site_inceleme ?? 0}/
+          Bu ay ücretsiz Google kotası: {(status.quota?.skus ?? []).map((q) => `${q.label} ${q.used}/${q.cap}`).join(', ') || 'bilinmiyor'}. Bugünkü kullanım: Google arama {status.usage.places_arama ?? 0}/{status.settings.discovery.dailyPlacesLimit}, ayrıntı {status.usage.places_ayrinti ?? 0}, site incelemesi {status.usage.site_inceleme ?? 0}/
           {status.settings.discovery.dailyAuditLimit}, yapay zekâ taslağı {status.usage.ai_taslak ?? 0}/{status.settings.ai.dailyLimit}.
         </p>
       ) : null}

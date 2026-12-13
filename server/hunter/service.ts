@@ -7,6 +7,8 @@ import { cleanHandle, fetchInstagramStats, isInstagramConfigured, type Instagram
 import { buildDraft, isAiConfigured } from './messages.js';
 import { getPlaceDetails, isPlacesConfigured, searchPlaces, type PlaceDetails, type PlaceResult } from './places.js';
 import { countUsage, ensureHunterSchema } from './schema.js';
+import { searchOsm, type OsmPlace } from './osm.js';
+import { placesLeft, placesQuotaStatus, QuotaExceededError } from './quota.js';
 import { scoreBusiness } from './score.js';
 import { complianceGaps, getHunterSettings, saveHunterSettings, type HunterSettings } from './settings.js';
 
@@ -87,6 +89,7 @@ async function rescore(env: EnvSource, id: number, settings?: HunterSettings) {
   const b = await getBusiness(env, id);
   const { score, reasons } = scoreBusiness({
     website: b.website,
+    websiteKnown: b.source !== 'osm' || Boolean(b.website),
     rating: b.rating === null ? null : Number(b.rating),
     reviewCount: b.review_count,
     businessStatus: b.business_status,
@@ -110,21 +113,30 @@ async function rescore(env: EnvSource, id: number, settings?: HunterSettings) {
   );
 }
 
-async function upsertPlace(env: EnvSource, p: PlaceResult, searchId: number | null) {
+const isGooglePlaceId = (placeId: unknown) => typeof placeId === 'string' && placeId.length > 0 && !placeId.startsWith('osm:');
+
+async function upsertPlace(env: EnvSource, p: PlaceResult | OsmPlace, searchId: number | null) {
+  const source = 'source' in p ? p.source : 'google_places';
+  const extra = 'source' in p ? p : null;
   const rows = await runQuery(
     env,
-    `INSERT INTO hunter_businesses (place_id, name, category, primary_type, types, address, district, lat, lng, phone, website, google_maps_uri, rating, review_count, business_status, price_level, search_id, optout_token)
-     VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+    `INSERT INTO hunter_businesses (place_id, name, category, primary_type, types, address, district, lat, lng, phone, website, google_maps_uri, rating, review_count, business_status, price_level, search_id, optout_token, source, instagram, email)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
      ON CONFLICT (place_id) DO UPDATE SET
        name = EXCLUDED.name, category = EXCLUDED.category, primary_type = EXCLUDED.primary_type, types = EXCLUDED.types,
-       address = EXCLUDED.address, district = EXCLUDED.district, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
+       address = COALESCE(EXCLUDED.address, hunter_businesses.address), district = COALESCE(EXCLUDED.district, hunter_businesses.district),
+       lat = EXCLUDED.lat, lng = EXCLUDED.lng,
        phone = COALESCE(EXCLUDED.phone, hunter_businesses.phone), website = COALESCE(EXCLUDED.website, hunter_businesses.website),
-       google_maps_uri = EXCLUDED.google_maps_uri, rating = EXCLUDED.rating, review_count = EXCLUDED.review_count,
-       business_status = EXCLUDED.business_status, price_level = EXCLUDED.price_level, updated_at = NOW()
+       google_maps_uri = EXCLUDED.google_maps_uri, rating = COALESCE(EXCLUDED.rating, hunter_businesses.rating),
+       review_count = COALESCE(EXCLUDED.review_count, hunter_businesses.review_count),
+       business_status = COALESCE(EXCLUDED.business_status, hunter_businesses.business_status), price_level = EXCLUDED.price_level,
+       instagram = COALESCE(hunter_businesses.instagram, EXCLUDED.instagram), email = COALESCE(hunter_businesses.email, EXCLUDED.email),
+       updated_at = NOW()
      RETURNING id, (xmax = 0) AS inserted`,
     [
       p.placeId, p.name, p.category, p.primaryType, JSON.stringify(p.types), p.address, p.district, p.lat, p.lng, p.phone,
       p.website, p.googleMapsUri, p.rating, p.reviewCount, p.businessStatus, p.priceLevel, searchId, token(),
+      source, extra?.instagram ?? null, extra?.email ?? null,
     ],
   );
   return { id: Number(rows[0].id), inserted: Boolean(rows[0].inserted) };
@@ -144,6 +156,7 @@ export const actions = {
       settings,
       complianceGaps: complianceGaps(settings),
       usage: Object.fromEntries(usage.map((u) => [u.kind, Number(u.count)])),
+      quota: await placesQuotaStatus(env),
       stages: STAGES,
       outcomes: OUTCOMES,
     };
@@ -164,11 +177,45 @@ export const actions = {
     const lat = typeof body.lat === 'number' ? body.lat : settings.discovery.defaultCenter.lat;
     const lng = typeof body.lng === 'number' ? body.lng : settings.discovery.defaultCenter.lng;
     const radiusM = asInt(body.radiusM, settings.discovery.defaultRadiusM) ?? settings.discovery.defaultRadiusM;
-    const { results } = await searchPlaces(env, { query, lat, lng, radiusM, pages });
+    // Kaynak: "google" (aylık ücretsiz kota içinde), "osm" (tamamen ücretsiz) ya da "otomatik".
+    const wanted = body.source === 'google' || body.source === 'osm' ? body.source : 'otomatik';
+    let source: 'google' | 'osm' = 'osm';
+    let note: string | null = null;
+    if (wanted !== 'osm') {
+      if (!isPlacesConfigured(env)) {
+        if (wanted === 'google') throw new Error('Google anahtarı tanımlı değil. Ücretsiz OpenStreetMap kaynağını seçebilirsiniz.');
+        note = 'Google anahtarı tanımlı olmadığı için ücretsiz OpenStreetMap kullanıldı.';
+      } else if ((await placesLeft(env, 'text_search_enterprise')) <= 0) {
+        if (wanted === 'google') throw new QuotaExceededError('text_search_enterprise', 0);
+        note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
+      } else {
+        source = 'google';
+      }
+    }
+    let results: (PlaceResult | OsmPlace)[];
+    if (source === 'google') {
+      await countUsage(env, 'places_arama', pages, settings.discovery.dailyPlacesLimit);
+      try {
+        const r = await searchPlaces(env, { query, lat, lng, radiusM, pages });
+        results = r.results;
+        if (r.capped) note = 'Aylık ücretsiz Google kotası arama sırasında doldu; kalan sayfalar çekilmedi.';
+      } catch (err) {
+        if (!(err instanceof QuotaExceededError) || wanted === 'google') throw err;
+        source = 'osm';
+        note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
+        results = (await searchOsm(env, { query, lat, lng, radiusM, limit: pages * 20 })).results;
+      }
+    } else {
+      results = (await searchOsm(env, { query, lat, lng, radiusM, limit: pages * 20 })).results;
+    }
+    const areaLabel = str(body.area, 80);
+    if (source === 'osm' && areaLabel) {
+      results = results.map((p) => (p.district ? p : { ...p, district: areaLabel }));
+    }
     const searchRows = await runQuery(
       env,
       'INSERT INTO hunter_searches (query, area, center_lat, center_lng, radius_m, found) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-      [query, str(body.area, 120), lat, lng, radiusM, results.length],
+      [source === 'osm' ? `${query} (OSM)` : query, str(body.area, 120), lat, lng, radiusM, results.length],
     );
     const searchId = Number(searchRows[0].id);
     let added = 0;
@@ -182,8 +229,8 @@ export const actions = {
       }
     }
     await runQuery(env, 'UPDATE hunter_searches SET added = $2 WHERE id = $1', [searchId, added]);
-    await logActivity(env, null, 'arama', { query, found: results.length, added });
-    return { found: results.length, added, ids, searchId };
+    await logActivity(env, null, 'arama', { query, found: results.length, added, kaynak: source });
+    return { found: results.length, added, ids, searchId, source, note };
   },
 
   async add(env: EnvSource, body: Row) {
@@ -365,7 +412,7 @@ export const actions = {
     const id = asInt(body.id);
     if (!id) throw new Error('id zorunlu');
     const b = await getBusiness(env, id);
-    if (!b.place_id) throw new Error('Bu işletme Google’dan gelmedi; ayrıntı çekilemez.');
+    if (!isGooglePlaceId(b.place_id)) throw new Error('Bu işletme Google’dan gelmedi; ayrıntı çekilemez.');
     const settings = await getHunterSettings(env);
     await countUsage(env, 'places_ayrinti', 1, settings.discovery.dailyPlacesLimit);
     const { details } = await getPlaceDetails(env, b.place_id);
@@ -377,9 +424,14 @@ export const actions = {
     const id = asInt(body.id);
     if (!id) throw new Error('id zorunlu');
     let b = await getBusiness(env, id);
-    if (b.place_id && (!b.details || body.refresh)) {
-      await actions.details(env, { id });
-      b = await getBusiness(env, id);
+    if (isGooglePlaceId(b.place_id) && (!b.details || body.refresh)) {
+      try {
+        await actions.details(env, { id });
+        b = await getBusiness(env, id);
+      } catch (err) {
+        // Kota dolduysa demo fotoğrafsız ve yorumsuz hazırlanır; ücretli istek yapılmaz.
+        if (!(err instanceof QuotaExceededError)) throw err;
+      }
     }
     const base = defaultDemoConfig(
       { name: b.name, category: b.category, address: b.address, district: b.district, phone: b.phone, googleMapsUri: b.google_maps_uri, rating: b.rating, reviewCount: b.review_count, instagram: b.instagram, lat: b.lat, lng: b.lng },

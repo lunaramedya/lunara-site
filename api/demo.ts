@@ -4,6 +4,7 @@ import { runQuery as dbQuery } from '../server/db.js';
 import { getQuery, sendHtml, type ApiRequest, type ApiResponse } from '../server/http.js';
 import { defaultDemoConfig, renderDemoHtml, type DemoConfig } from '../server/hunter/demo.js';
 import { fetchPlacePhoto, type PlaceDetails } from '../server/hunter/places.js';
+import { QuotaExceededError } from '../server/hunter/quota.js';
 import { ensureHunterSchema } from '../server/hunter/schema.js';
 import { recordDemoView } from '../server/hunter/service.js';
 import { getHunterSettings } from '../server/hunter/settings.js';
@@ -50,7 +51,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       // Genişlik sabit basamaklara yuvarlanır; böylece her farklı "w" değeri yeni bir ücretli Google isteği doğurmaz.
       const requested = Number(q.get('w') ?? 1200);
       const width = [400, 800, 1200, 1600].find((step) => step >= (Number.isFinite(requested) ? requested : 1200)) ?? 1600;
-      const { type, buffer } = await fetchPlacePhoto(process.env, ref.name, width);
+      let photoData: { type: string; buffer: Buffer };
+      try {
+        photoData = await fetchPlacePhoto(process.env, ref.name, width);
+      } catch (err) {
+        if (!(err instanceof QuotaExceededError)) throw err;
+        // Aylık ücretsiz fotoğraf kotası doldu: Google'a gidilmez, yerine sade bir görsel döner.
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.status(200).send(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#1c2a4a"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/></svg>',
+        );
+        return;
+      }
+      const { type, buffer } = photoData;
       res.setHeader('Content-Type', type);
       res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
       res.setHeader('X-Robots-Tag', 'noindex');

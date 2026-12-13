@@ -7,6 +7,8 @@ export type ScoreReason = { label: string; points: number; kind: 'firsat' | 'guc
 
 export type ScoreInput = {
   website: string | null;
+  /** false: kaynak (ör. OpenStreetMap) web sitesini bilmiyor olabilir; "yok" diye sayılmaz. */
+  websiteKnown?: boolean;
   rating: number | null;
   reviewCount: number | null;
   businessStatus: string | null;
@@ -28,7 +30,10 @@ export function scoreBusiness(input: ScoreInput) {
     opportunity -= 60;
   }
 
-  if (!input.website) {
+  if (!input.website && input.websiteKnown === false) {
+    opportunity += 15;
+    reasons.push({ label: 'Web sitesi bilinmiyor (OpenStreetMap kaydında yok, elle kontrol edin)', points: 15, kind: 'bilgi' });
+  } else if (!input.website) {
     opportunity += 45;
     reasons.push({ label: 'Web sitesi yok', points: 45, kind: 'firsat' });
   } else if (input.audit) {

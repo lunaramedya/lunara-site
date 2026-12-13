@@ -1,5 +1,7 @@
 // Google Places API (New) — resmi API, kazıma yok.
 // https://developers.google.com/maps/documentation/places/web-service/text-search
+// Her istek önce quota.ts'ten yer ayırır; aylık ücretsiz kota dolunca istek yapılmaz.
+import { QuotaExceededError, reservePlaces } from './quota.js';
 
 type EnvSource = Record<string, string | undefined>;
 
@@ -154,6 +156,15 @@ export async function searchPlaces(
     if (pageToken) {
       body.pageToken = pageToken;
     }
+    try {
+      await reservePlaces(env, 'text_search_enterprise', 1);
+    } catch (err) {
+      // İlk sayfa bile ayrılamadıysa çağırana bildir; sonraki sayfalarda eldekiyle dön.
+      if (err instanceof QuotaExceededError && page > 0) {
+        return { results, requests, capped: true };
+      }
+      throw err;
+    }
     const data = await googleFetch(env, 'https://places.googleapis.com/v1/places:searchText', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -169,13 +180,14 @@ export async function searchPlaces(
     }
   }
 
-  return { results, requests };
+  return { results, requests, capped: false };
 }
 
 export async function getPlaceDetails(env: EnvSource, placeId: string): Promise<{ place: PlaceResult; details: PlaceDetails }> {
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) {
     throw new Error('Geçersiz place_id');
   }
+  await reservePlaces(env, 'place_details_atmosphere', 1);
   const data = await googleFetch(env, `https://places.googleapis.com/v1/places/${placeId}?languageCode=tr&regionCode=TR`, {
     method: 'GET',
     fieldMask: DETAIL_FIELDS,
@@ -206,6 +218,7 @@ export async function fetchPlacePhoto(env: EnvSource, photoName: string, maxWidt
   if (!/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/.test(photoName)) {
     throw new Error('Geçersiz fotoğraf');
   }
+  await reservePlaces(env, 'place_photos', 1);
   const url = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${Math.min(Math.max(maxWidth, 200), 1600)}`;
   const response = await fetch(url, {
     headers: { 'X-Goog-Api-Key': apiKey(env) },

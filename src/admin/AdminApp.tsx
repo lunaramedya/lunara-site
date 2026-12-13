@@ -16,6 +16,12 @@ export type Status = {
   settings: import('./views/SettingsView').HunterSettings;
   complianceGaps: string[];
   usage: Record<string, number>;
+  quota?: QuotaStatus;
+};
+
+export type QuotaStatus = {
+  month: string;
+  skus: { sku: string; label: string; used: number; cap: number; freeMonthly: number; left: number }[];
 };
 
 export function go(tab: Tab, id?: number | null, query?: Record<string, string>) {
