@@ -108,6 +108,19 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS idx_hunter_suppression_email ON hunter_suppression (lower(email))`,
   `CREATE INDEX IF NOT EXISTS idx_hunter_suppression_ig ON hunter_suppression (lower(instagram))`,
   `CREATE INDEX IF NOT EXISTS idx_hunter_suppression_place ON hunter_suppression (place_id)`,
+  `CREATE TABLE IF NOT EXISTS hunter_stage_changes (
+    id BIGSERIAL PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    business_id BIGINT NOT NULL REFERENCES hunter_businesses(id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    from_stage TEXT NOT NULL,
+    to_stage TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    undone_at TIMESTAMPTZ
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_hunter_stage_changes_batch ON hunter_stage_changes (batch_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_hunter_stage_changes_created ON hunter_stage_changes (created_at DESC)`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS demo_assets JSONB`,
   `CREATE TABLE IF NOT EXISTS hunter_usage (
     day DATE NOT NULL,
     kind TEXT NOT NULL,

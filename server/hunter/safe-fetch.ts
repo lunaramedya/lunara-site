@@ -87,7 +87,7 @@ export type SafeResponse = {
   truncated: boolean;
 };
 
-function requestOnce(target: URL, started: number): Promise<{ status: number; headers: Record<string, string>; body: Buffer; truncated: boolean }> {
+function requestOnce(target: URL, started: number, opts: { maxBytes: number; accept: string } = { maxBytes: MAX_BYTES, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' }): Promise<{ status: number; headers: Record<string, string>; body: Buffer; truncated: boolean }> {
   return new Promise((resolve, reject) => {
     const client = target.protocol === 'https:' ? https : http;
     const req = client.request(
@@ -98,7 +98,7 @@ function requestOnce(target: URL, started: number): Promise<{ status: number; he
         timeout: TIMEOUT_MS,
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; LunaraSiteCheck/1.0; +https://www.lunaramedya.com)',
-          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+          Accept: opts.accept,
           'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.5',
         },
       },
@@ -109,7 +109,7 @@ function requestOnce(target: URL, started: number): Promise<{ status: number; he
         res.on('data', (chunk: Buffer) => {
           if (truncated) return;
           size += chunk.length;
-          if (size > MAX_BYTES) {
+          if (size > opts.maxBytes) {
             truncated = true;
             res.destroy();
             return;
@@ -184,6 +184,29 @@ export async function safeFetch(input: string): Promise<SafeResponse> {
       bytes: result.body.length,
       elapsedMs: Date.now() - started,
       redirects,
+      truncated: result.truncated,
+    };
+  }
+  throw new Error('Çok fazla yönlendirme');
+}
+
+export type SafeBinary = { finalUrl: string; status: number; contentType: string; buffer: Buffer; truncated: boolean };
+
+/** Görsel gibi ikili içerikleri aynı iç ağ korumasıyla indirir. Sınırı aşan dosya "truncated" döner ve kullanılmamalıdır. */
+export async function safeFetchBuffer(input: string, maxBytes = 3_500_000): Promise<SafeBinary> {
+  const started = Date.now();
+  let current = normalizeUrl(input);
+  for (let i = 0; i <= MAX_REDIRECTS; i += 1) {
+    const result = await requestOnce(current, started, { maxBytes, accept: 'image/avif,image/webp,image/png,image/jpeg,image/svg+xml,image/*;q=0.8' });
+    if (result.status >= 300 && result.status < 400 && result.headers.location) {
+      current = normalizeUrl(new URL(result.headers.location, current).toString());
+      continue;
+    }
+    return {
+      finalUrl: current.toString(),
+      status: result.status,
+      contentType: (result.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase(),
+      buffer: result.body,
       truncated: result.truncated,
     };
   }

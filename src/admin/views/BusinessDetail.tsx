@@ -3,6 +3,7 @@ import { ArrowLeft, Copy, ExternalLink, Mail, MapPin, MessageCircle, Phone, Refr
 import type { Status } from '../AdminApp';
 import { CHANNEL_LABELS, OUTCOME_LABELS, STAGE_LABELS, api, dateTr, safeHref, tl, type Business, type DemoConfig, type Outreach } from '../api';
 import { Badge, Btn, Card, Empty, Field, Notice, ScorePill, Select, TextArea, TextInput } from '../ui';
+import { UndoNotice, type UndoInfo } from './UndoTools';
 
 type Detail = {
   business: Business;
@@ -33,12 +34,15 @@ async function copy(text: string) {
 function useAction(onAuthError: (e: unknown) => void, reload: () => Promise<void>) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'good' | 'bad' | 'warn'; text: string } | null>(null);
+  const [undo, setUndo] = useState<UndoInfo | null>(null);
   const run = useCallback(
     async (key: string, fn: () => Promise<unknown>, success?: string) => {
       setBusy(key);
       setMessage(null);
+      setUndo(null);
       try {
-        await fn();
+        const result = (await fn()) as { undo?: UndoInfo | null } | undefined;
+        if (result?.undo) setUndo({ ...result.undo, label: success ?? 'İşlem yapıldı' });
         await reload();
         if (success) setMessage({ tone: 'good', text: success });
       } catch (err) {
@@ -50,7 +54,7 @@ function useAction(onAuthError: (e: unknown) => void, reload: () => Promise<void
     },
     [onAuthError, reload],
   );
-  return { busy, message, setMessage, run };
+  return { busy, message, setMessage, run, undo, setUndo };
 }
 
 export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number; status: Status | null; onBack: () => void; onAuthError: (e: unknown) => void }) {
@@ -70,7 +74,7 @@ export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number
     void reload();
   }, [reload]);
 
-  const { busy, message, setMessage, run } = useAction(onAuthError, reload);
+  const { busy, message, setMessage, run, undo, setUndo } = useAction(onAuthError, reload);
 
   if (error) return <Notice tone="bad">{error}</Notice>;
   if (!data) return <p className="text-sm text-[var(--color-muted)]">Yükleniyor…</p>;
@@ -141,6 +145,19 @@ export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number
         {message ? (
           <div className="mt-4">
             <Notice tone={message.tone}>{message.text}</Notice>
+          </div>
+        ) : null}
+        {undo ? (
+          <div className="mt-3">
+            <UndoNotice
+              undo={undo}
+              onAuthError={onAuthError}
+              onDone={async () => {
+                setUndo(null);
+                setMessage(null);
+                await reload();
+              }}
+            />
           </div>
         ) : null}
       </Card>

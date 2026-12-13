@@ -3,7 +3,9 @@
 import { runQuery as dbQuery } from '../server/db.js';
 import { getQuery, sendHtml, type ApiRequest, type ApiResponse } from '../server/http.js';
 import { defaultDemoConfig, renderDemoHtml, type DemoConfig } from '../server/hunter/demo.js';
+import { imageSize, isSafeSvg, type DemoAssets } from '../server/hunter/assets.js';
 import { fetchPlacePhoto, type PlaceDetails } from '../server/hunter/places.js';
+import { safeFetchBuffer } from '../server/hunter/safe-fetch.js';
 import { QuotaExceededError } from '../server/hunter/quota.js';
 import { ensureHunterSchema } from '../server/hunter/schema.js';
 import { recordDemoView } from '../server/hunter/service.js';
@@ -39,6 +41,54 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
     const details = (b.details ?? null) as PlaceDetails | null;
+
+    const assets = (b.demo_assets ?? null) as DemoAssets | null;
+    const asset = q.get('asset');
+    if (asset !== null) {
+      // İşletmenin kendi sitesindeki logo/fotoğraf, adresi gizli kalacak ve güvenli kontrol edilecek şekilde aktarılır.
+      const img = asset === 'logo' ? assets?.logo : assets?.photos?.[Number(asset)];
+      if (!img || (asset !== 'logo' && !Number.isInteger(Number(asset)))) {
+        res.status(404).end();
+        return;
+      }
+      let got;
+      try {
+        got = await safeFetchBuffer(img.url);
+      } catch {
+        res.status(404).end();
+        return;
+      }
+      if (got.status !== 200 || got.truncated) {
+        res.status(404).end();
+        return;
+      }
+      const head = got.buffer.subarray(0, 512).toString('utf8').trimStart().toLowerCase();
+      const looksSvg = head.startsWith('<svg') || (head.startsWith('<?xml') && head.includes('<svg'));
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
+      res.setHeader('X-Robots-Tag', 'noindex');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (looksSvg) {
+        const text = got.buffer.toString('utf8');
+        if (!isSafeSvg(text)) {
+          res.status(404).end();
+          return;
+        }
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        res.status(200).send(Buffer.from(text, 'utf8'));
+        return;
+      }
+      const size = imageSize(got.buffer);
+      const types: Record<string, string> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+      const type = size ? types[size.type] ?? (size.type.startsWith('image/') ? size.type : null) : null;
+      if (!type || type === 'image/svg+xml') {
+        res.status(404).end();
+        return;
+      }
+      res.setHeader('Content-Type', type);
+      res.status(200).send(got.buffer);
+      return;
+    }
 
     const photo = q.get('photo');
     if (photo !== null) {
@@ -88,13 +138,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       lng: b.lng,
       source: b.source,
     };
-    const config = (b.demo_config ?? defaultDemoConfig(business, b.types ?? [])) as DemoConfig;
+    const config = (b.demo_config ?? defaultDemoConfig(business, b.types ?? [], assets?.themeColor ?? null)) as DemoConfig;
     const html = renderDemoHtml({
       business,
       details,
       config,
       token,
       agency: { brandName: settings.agency.brandName, website: settings.agency.website, phone: settings.agency.phone, email: settings.agency.email },
+      assets,
+      types: b.types ?? [],
     });
     if (q.get('onizleme') !== '1') {
       await recordDemoView(process.env, token).catch(() => undefined);
@@ -102,7 +154,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     sendHtml(res, 200, html, {
       'Cache-Control': 'private, no-store',
       'Content-Security-Policy':
-        "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; img-src 'self' data: https://images.unsplash.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'",
     });
   } catch {
     sendHtml(res, 500, '<!doctype html><meta charset="utf-8"><p style="font-family:system-ui;padding:40px">Önizleme şu an açılamadı. Lütfen biraz sonra tekrar deneyin.</p>');

@@ -5,6 +5,7 @@ import { go } from '../AdminApp';
 import { CHANNEL_LABELS, STAGE_LABELS, api, downloadCsv } from '../api';
 import { Badge, Btn, Card, Empty, Notice, ScorePill, Select, TextInput } from '../ui';
 import { BusinessDetail } from './BusinessDetail';
+import { AuditRecoveryCard, RecentChangesCard, UndoNotice, newBatchId, type UndoInfo } from './UndoTools';
 
 type Item = {
   id: number;
@@ -52,6 +53,8 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [undo, setUndo] = useState<UndoInfo | null>(null);
+  const [changesKey, setChangesKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,9 +82,13 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
 
   const bulkAudit = async () => {
     setBulkBusy(true);
+    setUndo(null);
+    const batchId = newBatchId();
+    let moved = 0;
     try {
       for (let i = 0; i < selected.length; i += 8) {
-        await api.post('audit', { ids: selected.slice(i, i + 8) });
+        const r = await api.post<{ undo: UndoInfo | null }>('audit', { ids: selected.slice(i, i + 8), batchId });
+        moved += r.undo?.count ?? 0;
       }
       setSelected([]);
       await load();
@@ -89,6 +96,9 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
       onAuthError(err);
       setError(err instanceof Error ? err.message : 'İnceleme başarısız');
     } finally {
+      // Yarıda kesilse bile o ana kadar değişenler geri alınabilir.
+      if (moved) setUndo({ batchId, count: moved, label: 'Site incelemesi' });
+      setChangesKey((k) => k + 1);
       setBulkBusy(false);
     }
   };
@@ -164,6 +174,15 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
       </Card>
 
       {error ? <Notice tone="bad">{error}</Notice> : null}
+      <UndoNotice
+        undo={undo}
+        onAuthError={onAuthError}
+        onDone={async () => {
+          setUndo(null);
+          setChangesKey((k) => k + 1);
+          await load();
+        }}
+      />
 
       {items.length ? (
         <div className="overflow-x-auto rounded-[22px] border border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -243,6 +262,15 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
           </Btn>
         </div>
       ) : null}
+
+      <RecentChangesCard refreshKey={changesKey} onChanged={load} onAuthError={onAuthError} />
+      <AuditRecoveryCard
+        onChanged={async () => {
+          setChangesKey((k) => k + 1);
+          await load();
+        }}
+        onAuthError={onAuthError}
+      />
     </div>
   );
 }

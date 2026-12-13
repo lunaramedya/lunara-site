@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { runQuery as dbQuery } from '../db.js';
 import { auditWebsite, type WebsiteAudit } from './audit.js';
 import { decideChannel, pickEmail, type Channel } from './channel.js';
+import { collectDemoAssets, type DemoAssets } from './assets.js';
 import { defaultDemoConfig, type DemoConfig, type DemoFamily } from './demo.js';
 import { cleanHandle, fetchInstagramStats, isInstagramConfigured, type InstagramStats } from './instagram.js';
 import { buildDraft, isAiConfigured } from './messages.js';
@@ -63,6 +64,33 @@ async function logActivity(env: EnvSource, businessId: number | null, kind: stri
     JSON.stringify(detail),
   ]);
 }
+
+/** Toplu işlemlerde aynı "geri al" kaydını paylaşmak için panelin gönderdiği kimlik; yoksa yenisi üretilir. */
+function batchIdFrom(value: unknown) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(value) ? value : crypto.randomBytes(9).toString('base64url');
+}
+
+/** Aşama değişikliğini geri alınabilsin diye kaydeder. Hiçbir veri silinmez; geri alma yalnızca aşamayı eski haline döndürür. */
+async function recordStage(env: EnvSource, batchId: string, action: string, businessId: number, from: string | null | undefined, to: string) {
+  if (!from || from === to) return false;
+  await runQuery(env, 'INSERT INTO hunter_stage_changes (batch_id, business_id, action, from_stage, to_stage) VALUES ($1, $2, $3, $4, $5)', [
+    batchId,
+    businessId,
+    action,
+    from,
+    to,
+  ]);
+  return true;
+}
+
+const UNDO_LABELS: Record<string, string> = {
+  inceleme: 'Site incelemesi',
+  asama: 'Aşama değişikliği',
+  demo: 'Demo oluşturma',
+  gonderildi: 'Gönderildi işareti',
+  sonuc: 'Mesaj sonucu',
+  yeniye_don: 'Yeni’ye döndürme',
+};
 
 async function isSuppressed(env: EnvSource, b: Row) {
   if (b.opted_out) return true;
@@ -339,9 +367,11 @@ export const actions = {
     const id = asInt(body.id);
     if (!id) throw new Error('id zorunlu');
     const fields: Record<string, unknown> = {};
+    let previousStage: string | null = null;
     if (body.stage !== undefined) {
       if (!STAGES.includes(body.stage)) throw new Error('Geçersiz aşama');
       fields.stage = body.stage;
+      previousStage = (await getBusiness(env, id)).stage;
     }
     if (body.notes !== undefined) fields.notes = String(body.notes).slice(0, 10000);
     if (body.nextFollowUp !== undefined) fields.next_follow_up = body.nextFollowUp ? String(body.nextFollowUp).slice(0, 10) : null;
@@ -367,18 +397,24 @@ export const actions = {
       await rescore(env, id);
     }
     await logActivity(env, id, 'guncellendi', { alanlar: keys });
-    return { ok: true };
+    const batchId = batchIdFrom(body.batchId);
+    const undoable = 'stage' in fields ? await recordStage(env, batchId, 'asama', id, previousStage, String(fields.stage)) : false;
+    return { ok: true, undo: undoable ? { batchId, count: 1 } : null };
   },
 
   async audit(env: EnvSource, body: Row) {
     const settings = await getHunterSettings(env);
     const ids: number[] = (Array.isArray(body.ids) ? body.ids : [body.id]).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 8);
+    const batchId = batchIdFrom(body.batchId);
+    let moved = 0;
     const results: Row[] = [];
     for (const id of ids) {
       const b = await getBusiness(env, id);
+      if (b.stage === 'yeni' && (await recordStage(env, batchId, 'inceleme', id, 'yeni', 'incelendi'))) moved += 1;
       if (!b.website) {
         await runQuery(env, `UPDATE hunter_businesses SET audited_at = NOW(), audit = NULL, stage = CASE WHEN stage = 'yeni' THEN 'incelendi' ELSE stage END WHERE id = $1`, [id]);
         await rescore(env, id, settings);
+        await logActivity(env, id, 'site_incelendi', { site: false });
         results.push({ id, ok: true, website: false });
         continue;
       }
@@ -396,7 +432,7 @@ export const actions = {
       await logActivity(env, id, 'site_incelendi', { ulasilabilir: audit.reachable, hata: audit.error });
       results.push({ id, ok: true, reachable: audit.reachable });
     }
-    return { results };
+    return { results, undo: moved ? { batchId, count: moved } : null };
   },
 
   async instagram(env: EnvSource, body: Row) {
@@ -464,9 +500,20 @@ export const actions = {
         if (!(err instanceof QuotaExceededError)) throw err;
       }
     }
+    // İşletmenin kendi sitesinden logo, fotoğraf ve marka rengi toplanır (ücretsiz, yalnızca herkese açık sayfa).
+    let assets = (b.demo_assets ?? null) as DemoAssets | null;
+    if (b.website && (!assets || body.refresh)) {
+      try {
+        assets = await collectDemoAssets(b.website);
+      } catch {
+        assets = { fetchedAt: new Date().toISOString(), site: b.website, logo: null, photos: [], themeColor: null, error: 'site okunamadı' };
+      }
+      await runQuery(env, 'UPDATE hunter_businesses SET demo_assets = $2::jsonb WHERE id = $1', [id, JSON.stringify(assets)]);
+    }
     const base = defaultDemoConfig(
       { name: b.name, category: b.category, address: b.address, district: b.district, phone: b.phone, googleMapsUri: b.google_maps_uri, rating: b.rating, reviewCount: b.review_count, instagram: b.instagram, lat: b.lat, lng: b.lng },
       b.types ?? [],
+      assets?.themeColor ?? null,
     );
     const incoming = (body.config ?? {}) as Partial<DemoConfig>;
     const current = (b.demo_config ?? base) as DemoConfig;
@@ -480,6 +527,8 @@ export const actions = {
       cta: (['ara', 'whatsapp', 'yol'].includes(String(incoming.cta)) ? incoming.cta : current.cta) as DemoConfig['cta'],
     };
     const demoToken = b.demo_token ?? token();
+    const batchId = batchIdFrom(body.batchId);
+    const undoable = ['yeni', 'incelendi'].includes(b.stage) ? await recordStage(env, batchId, 'demo', id, b.stage, 'demo_hazir') : false;
     await runQuery(
       env,
       `UPDATE hunter_businesses SET demo_token = $2, demo_config = $3::jsonb, demo_created_at = COALESCE(demo_created_at, NOW()),
@@ -488,7 +537,7 @@ export const actions = {
     );
     await logActivity(env, id, 'demo', { yeni: !b.demo_token });
     const settings = await getHunterSettings(env);
-    return { token: demoToken, url: `${publicBase(settings)}/d/${demoToken}`, config };
+    return { token: demoToken, url: `${publicBase(settings)}/d/${demoToken}`, config, undo: undoable ? { batchId, count: 1 } : null };
   },
 
   async draft(env: EnvSource, body: Row) {
@@ -559,8 +608,13 @@ export const actions = {
         body.body === undefined ? null : String(body.body).slice(0, 5000),
       ]);
     }
+    const batchId = batchIdFrom(body.batchId);
+    let undoable = false;
     if (body.markSent) {
       const b = await getBusiness(env, Number(o.business_id));
+      if (['yeni', 'incelendi', 'demo_hazir'].includes(b.stage) && !(await isSuppressed(env, b))) {
+        undoable = await recordStage(env, batchId, 'gonderildi', Number(o.business_id), b.stage, 'iletildi');
+      }
       if (await isSuppressed(env, b)) throw new Error('İşletme ret listesinde; gönderildi olarak işaretlenemez.');
       const settings = await getHunterSettings(env);
       const followDays = settings.outreach.followUpDays[o.step - 1];
@@ -579,6 +633,10 @@ export const actions = {
       const stageFor: Record<string, string | null> = { yanit: 'yanit', olumsuz: 'kaybedildi', gorusme: 'gorusme', kazanildi: 'kazanildi', ret: 'ret', yanit_yok: null };
       const stage = stageFor[body.outcome];
       if (stage) {
+        if (body.outcome !== 'ret') {
+          const before = await getBusiness(env, Number(o.business_id));
+          undoable = (await recordStage(env, batchId, 'sonuc', Number(o.business_id), before.stage, stage)) || undoable;
+        }
         await runQuery(env, `UPDATE hunter_businesses SET stage = $2, next_follow_up = CASE WHEN $2 IN ('kaybedildi','ret','kazanildi') THEN NULL ELSE next_follow_up END, updated_at = NOW() WHERE id = $1`, [o.business_id, stage]);
       }
       if (body.outcome === 'ret') {
@@ -589,7 +647,80 @@ export const actions = {
     if (body.delete && o.status === 'taslak') {
       await runQuery(env, 'DELETE FROM hunter_outreach WHERE id = $1', [id]);
     }
-    return { ok: true };
+    return { ok: true, undo: undoable ? { batchId, count: 1 } : null };
+  },
+
+  /** Bir işlemle değişen aşamaları geri alır. İşletme o arada başka bir aşamaya geçtiyse dokunulmaz. */
+  async undo(env: EnvSource, body: Row) {
+    const batchId = typeof body.batchId === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(body.batchId) ? body.batchId : null;
+    if (!batchId) throw new Error('Geri alınacak işlem bulunamadı');
+    const rows = await runQuery(env, 'SELECT * FROM hunter_stage_changes WHERE batch_id = $1 AND undone_at IS NULL ORDER BY id DESC', [batchId]);
+    if (!rows.length) throw new Error('Bu işlem zaten geri alınmış ya da bulunamadı');
+    let restored = 0;
+    let skipped = 0;
+    for (const r of rows) {
+      const updated = await runQuery(
+        env,
+        'UPDATE hunter_businesses SET stage = $2, updated_at = NOW() WHERE id = $1 AND stage = $3 AND opted_out = false RETURNING id',
+        [r.business_id, r.from_stage, r.to_stage],
+      );
+      if (updated.length) {
+        restored += 1;
+        await logActivity(env, Number(r.business_id), 'geri_alindi', { islem: r.action, eski: r.from_stage, yeni: r.to_stage });
+      } else {
+        skipped += 1;
+      }
+    }
+    await runQuery(env, 'UPDATE hunter_stage_changes SET undone_at = NOW() WHERE batch_id = $1 AND undone_at IS NULL', [batchId]);
+    return { restored, skipped };
+  },
+
+  /** Son 7 günün geri alınabilir işlemleri (en yeniler önce). */
+  async recentChanges(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT c.batch_id, MIN(c.action) AS action, COUNT(*)::int AS count, MIN(c.created_at) AS created_at, MAX(c.undone_at) AS undone_at,
+              (ARRAY_AGG(b.name ORDER BY c.id))[1:3] AS names
+         FROM hunter_stage_changes c JOIN hunter_businesses b ON b.id = c.business_id
+        WHERE c.created_at > NOW() - interval '7 days'
+        GROUP BY c.batch_id ORDER BY MIN(c.created_at) DESC LIMIT 15`,
+    );
+    return { items: rows.map((r) => ({ ...r, label: UNDO_LABELS[r.action] ?? r.action })) };
+  },
+
+  /**
+   * Bu özellikten önce yanlışlıkla incelemeye alınmış olabilecek işletmeler: aşaması "İncelendi", incelenme zamanı var,
+   * demosu ve mesajı yok, aşaması elle değiştirilmemiş. İnceleme otomatik olarak yalnızca "Yeni"den geçirdiği için
+   * bunların önceki aşaması "Yeni"dir.
+   */
+  async auditRecoveryCandidates(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT b.id, b.name, b.category, b.district, b.website, b.audited_at
+         FROM hunter_businesses b
+        WHERE b.stage = 'incelendi' AND b.audited_at IS NOT NULL AND b.demo_token IS NULL AND b.opted_out = false
+          AND NOT EXISTS (SELECT 1 FROM hunter_outreach o WHERE o.business_id = b.id)
+          AND NOT EXISTS (SELECT 1 FROM hunter_stage_changes c WHERE c.business_id = b.id)
+          AND NOT EXISTS (SELECT 1 FROM hunter_activity a WHERE a.business_id = b.id AND a.kind = 'guncellendi' AND a.detail -> 'alanlar' @> '["stage"]'::jsonb)
+        ORDER BY b.audited_at DESC LIMIT 300`,
+    );
+    return { items: rows };
+  },
+
+  /** Seçilen işletmeleri "İncelendi"den "Yeni"ye döndürür. İnceleme bulguları silinmez; bu işlem de geri alınabilir. */
+  async restoreToNew(env: EnvSource, body: Row) {
+    const ids: number[] = (Array.isArray(body.ids) ? body.ids : []).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 300);
+    if (!ids.length) throw new Error('İşletme seçin');
+    const batchId = batchIdFrom(body.batchId);
+    let restored = 0;
+    for (const id of ids) {
+      const updated = await runQuery(env, `UPDATE hunter_businesses SET stage = 'yeni', updated_at = NOW() WHERE id = $1 AND stage = 'incelendi' RETURNING id`, [id]);
+      if (!updated.length) continue;
+      await recordStage(env, batchId, 'yeniye_don', id, 'incelendi', 'yeni');
+      await logActivity(env, id, 'yeniye_donduruldu', null);
+      restored += 1;
+    }
+    return { restored, undo: restored ? { batchId, count: restored } : null };
   },
 
   async suppress(env: EnvSource, body: Row) {

@@ -10,6 +10,14 @@
       "destination": "/api/demo?t=:token&photo=:photo"
     },
     {
+      "source": "/d/:token/gorsel/:n",
+      "destination": "/api/demo?t=:token&asset=:n"
+    },
+    {
+      "source": "/d/:token/logo",
+      "destination": "/api/demo?t=:token&asset=logo"
+    },
+    {
       "source": "/d/:token",
       "destination": "/api/demo?t=:token"
     },
