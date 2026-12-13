@@ -4,6 +4,7 @@ import type { Status } from '../AdminApp';
 import { CHANNEL_LABELS, OUTCOME_LABELS, STAGE_LABELS, api, dateTr, safeHref, tl, type Business, type DemoConfig, type Outreach } from '../api';
 import { Badge, Btn, Card, Empty, Field, Notice, ScorePill, Select, TextArea, TextInput } from '../ui';
 import { UndoNotice, type UndoInfo } from './UndoTools';
+import { DeepSearchCard, MediaCard } from './DeepSearch';
 
 type Detail = {
   business: Business;
@@ -13,6 +14,20 @@ type Detail = {
   optOutUrl: string | null;
   suppressed: boolean;
 };
+
+const STYLE_LABELS: Record<NonNullable<DemoConfig['style']>, string> = {
+  editoryal: 'Editoryal (tam ekran fotoğraf, dergi yazısı)',
+  cesur: 'Cesur (koyu zemin, dev yazı, dönen rozet)',
+  zarif: 'Zarif (krem zemin, kemer çerçeveler)',
+  klasik: 'Klasik (önceki tasarım)',
+};
+
+function styleFor(c: DemoConfig): NonNullable<DemoConfig['style']> {
+  if (c.style) return c.style;
+  if (c.family === 'guzellik') return 'zarif';
+  if (c.family === 'yeme_icme' || c.family === 'magaza') return 'editoryal';
+  return 'cesur';
+}
 
 const FAMILY_LABELS: Record<DemoConfig['family'], string> = {
   yeme_icme: 'Yeme içme',
@@ -202,6 +217,8 @@ export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number
 
           <AuditCard business={b} />
           <InstagramCard business={b} status={status} busy={busy} run={run} />
+          <DeepSearchCard business={b} busy={busy} run={run} />
+          <MediaCard business={b} busy={busy} run={run} />
           <DemoCard business={b} demoUrl={data.demoUrl} busy={busy} run={run} setMessage={setMessage} />
           <MessagesCard data={data} busy={busy} run={run} setMessage={setMessage} />
         </div>
@@ -394,6 +411,15 @@ function DemoCard({ business: b, demoUrl, busy, run, setMessage }: { business: B
             </Btn>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Tasarım">
+              <Select value={styleFor(config)} onChange={(e) => setConfig({ ...config, style: e.target.value as DemoConfig['style'] })}>
+                {Object.entries(STYLE_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             <Field label="Sektör şablonu">
               <Select value={config.family} onChange={(e) => setConfig({ ...config, family: e.target.value as DemoConfig['family'] })}>
                 {Object.entries(FAMILY_LABELS).map(([k, v]) => (

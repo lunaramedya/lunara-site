@@ -2,7 +2,7 @@
 // Yalnızca işletmenin herkese açık sitesine (iç ağ korumalı) istek atılır; ücretli servis kullanılmaz.
 import { safeFetch, safeFetchBuffer } from './safe-fetch.js';
 
-export type DemoImage = { url: string; w: number; h: number; type: string };
+export type DemoImage = { url: string; w: number; h: number; type: string; source?: 'site' | 'instagram' | 'yukleme'; link?: string | null };
 export type DemoAssets = {
   fetchedAt: string;
   site: string | null;

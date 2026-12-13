@@ -11,6 +11,7 @@ import { InboxView } from './views/InboxView';
 import { SettingsView } from './views/SettingsView';
 import { Suppression } from './views/Suppression';
 import { Today } from './views/Today';
+import { UndoView } from './views/UndoView';
 
 export type Status = {
   config: { places: boolean; instagram: boolean; ai: boolean; passwordHashed: boolean };
@@ -239,6 +240,7 @@ export default function AdminApp() {
           {route.tab === 'pano' ? <Pipeline onAuthError={onAuthError} /> : null}
           {route.tab === 'talepler' ? <InboxView onAuthError={onAuthError} /> : null}
           {route.tab === 'ayarlar' ? <SettingsView status={status} onSaved={refreshStatus} onAuthError={onAuthError} /> : null}
+          {route.tab === 'geri' ? <UndoView onAuthError={onAuthError} /> : null}
           {route.tab === 'ret' ? <Suppression onAuthError={onAuthError} /> : null}
         </main>
       </div>

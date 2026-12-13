@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, RotateCcw } from 'lucide-react';
 import type { Status } from '../AdminApp';
 import { go } from '../AdminApp';
 import { CHANNEL_LABELS, STAGE_LABELS, api, downloadCsv } from '../api';
 import { Badge, Btn, Card, Empty, Notice, ScorePill, Select, TextInput } from '../ui';
 import { BusinessDetail } from './BusinessDetail';
-import { AuditRecoveryCard, RecentChangesCard, UndoNotice, newBatchId, type UndoInfo } from './UndoTools';
-import { DuplicatesCard } from './Duplicates';
+import { UndoNotice, newBatchId, type UndoInfo } from './UndoTools';
 import { runEach } from './bulk';
 
 type Item = {
@@ -56,7 +55,7 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
   const [selected, setSelected] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
-  const [changesKey, setChangesKey] = useState(0);
+  const [, setChangesKey] = useState(0);
   const [bulkStage, setBulkStage] = useState('');
   const [progress, setProgress] = useState<string | null>(null);
   const [bulkNote, setBulkNote] = useState<string | null>(null);
@@ -194,6 +193,12 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[var(--color-border)] px-4 py-2 text-sm">
+        <span className="text-[var(--color-muted)]">Yanlışlıkla bir aşama mı değişti ya da işletmeleri Yeni’ye mi döndürmek istiyorsun?</span>
+        <Btn small onClick={() => go('geri')}>
+          <RotateCcw className="h-3.5 w-3.5" /> Geri al sayfası
+        </Btn>
+      </div>
       <Card>
         <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
           <TextInput placeholder="Ad, kategori, adres…" value={filters.q} onChange={(e) => set('q', e.target.value)} className="lg:col-span-2" />
@@ -253,6 +258,9 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
             <span className="font-medium text-[var(--color-ink)]">{selected.length} işletme seçili</span>
             <Btn small tone="primary" disabled={bulkBusy} onClick={bulkAudit}>
               Siteyi incele
+            </Btn>
+            <Btn small disabled={bulkBusy} onClick={() => void bulkRun('Detaylı arama', selected, (id) => api.post('deepSearch', { id }), 'Detaylı aranıyor')} title="Site, Instagram, e-posta ve görselleri ücretsiz yollarla daha derin arar">
+              Detaylı ara
             </Btn>
             <Btn small disabled={bulkBusy} onClick={() => void bulkRun('Demo oluşturma', selected, (id, batchId) => api.post('demo', { id, batchId }), 'Demolar hazırlanıyor')}>
               Demo oluştur
@@ -373,15 +381,6 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
         </div>
       ) : null}
 
-      <RecentChangesCard refreshKey={changesKey} onChanged={load} onAuthError={onAuthError} />
-      <DuplicatesCard onChanged={load} onAuthError={onAuthError} />
-      <AuditRecoveryCard
-        onChanged={async () => {
-          setChangesKey((k) => k + 1);
-          await load();
-        }}
-        onAuthError={onAuthError}
-      />
     </div>
   );
 }

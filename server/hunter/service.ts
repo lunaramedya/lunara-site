@@ -2,8 +2,11 @@ import crypto from 'crypto';
 import { runQuery as dbQuery } from '../db.js';
 import { auditWebsite, type WebsiteAudit } from './audit.js';
 import { decideChannel, pickEmail, type Channel } from './channel.js';
-import { collectDemoAssets, type DemoAssets } from './assets.js';
-import { defaultDemoConfig, type DemoConfig, type DemoFamily } from './demo.js';
+import { collectDemoAssets, imageSize, type DemoAssets } from './assets.js';
+import { deepSearch, storeMedia } from './deep.js';
+import { normalizeUrl } from './safe-fetch.js';
+import { demoAssetsFor, mediaRows } from './media.js';
+import { DEMO_STYLES, defaultDemoConfig, defaultStyle, type DemoConfig, type DemoFamily, type DemoStyle } from './demo.js';
 import { cleanHandle, fetchInstagramStats, isInstagramConfigured, type InstagramStats } from './instagram.js';
 import { buildDraft, isAiConfigured } from './messages.js';
 import { isBotAgent, notifyTeam } from './notify.js';
@@ -546,7 +549,17 @@ export const actions = {
           )
         ).map((r) => Number(r.id))
       : [];
-    return { found: results.length, added, merged, ids, auditIds, searchId, source, note };
+    // Sitesi ya da Instagram'ı eksik olanlar: panel bunlar için arka planda detaylı arama yapar.
+    const deepIds = ids.length
+      ? (
+          await runQuery(
+            env,
+            `SELECT id FROM hunter_businesses WHERE id = ANY($1::bigint[]) AND (website IS NULL OR instagram IS NULL) AND deep_searched_at IS NULL AND merged_into IS NULL AND opted_out = false`,
+            [ids],
+          )
+        ).map((r) => Number(r.id))
+      : [];
+    return { found: results.length, added, merged, ids, auditIds, deepIds, searchId, source, note };
   },
 
   async add(env: EnvSource, body: Row) {
@@ -779,6 +792,7 @@ export const actions = {
     const incoming = (body.config ?? {}) as Partial<DemoConfig>;
     const current = (b.demo_config ?? base) as DemoConfig;
     const config: DemoConfig = {
+      style: (DEMO_STYLES.includes(incoming.style as DemoStyle) ? incoming.style : current.style ?? defaultStyle(current.family)) as DemoStyle,
       family: (['yeme_icme', 'guzellik', 'saglik', 'hizmet', 'magaza'].includes(String(incoming.family)) ? incoming.family : current.family) as DemoFamily,
       primary: str(incoming.primary, 7) ?? current.primary,
       accent: str(incoming.accent, 7) ?? current.accent,
@@ -968,38 +982,140 @@ export const actions = {
   },
 
   /**
-   * Bu özellikten önce yanlışlıkla incelemeye alınmış olabilecek işletmeler: aşaması "İncelendi", incelenme zamanı var,
-   * demosu ve mesajı yok, aşaması elle değiştirilmemiş. İnceleme otomatik olarak yalnızca "Yeni"den geçirdiği için
-   * bunların önceki aşaması "Yeni"dir.
+   * "Yeni"ye döndürülebilecek işletmeler: aşaması "İncelendi" ya da "Demo hazır", hiç mesajı gönderilmemiş.
+   * Eklendikleri aramaya (eklenme dakikasına) göre gruplanır; demosu olanlar işaretlenir.
    */
   async auditRecoveryCandidates(env: EnvSource) {
     const rows = await runQuery(
       env,
-      `SELECT b.id, b.name, b.category, b.district, b.website, b.audited_at
+      `SELECT b.id, b.name, b.category, b.district, b.website, b.stage, b.created_at,
+              COALESCE(b.audited_at, b.demo_created_at, b.updated_at) AS audited_at,
+              (b.demo_token IS NOT NULL) AS has_demo,
+              (SELECT MAX(c.created_at) FROM hunter_stage_changes c WHERE c.business_id = b.id) AS changed_at
          FROM hunter_businesses b
-        WHERE b.stage = 'incelendi' AND b.audited_at IS NOT NULL AND b.demo_token IS NULL AND b.opted_out = false AND b.merged_into IS NULL
-          AND NOT EXISTS (SELECT 1 FROM hunter_outreach o WHERE o.business_id = b.id)
-          AND NOT EXISTS (SELECT 1 FROM hunter_stage_changes c WHERE c.business_id = b.id)
-          AND NOT EXISTS (SELECT 1 FROM hunter_activity a WHERE a.business_id = b.id AND a.kind = 'guncellendi' AND a.detail -> 'alanlar' @> '["stage"]'::jsonb)
-        ORDER BY b.audited_at DESC LIMIT 300`,
+        WHERE b.stage IN ('incelendi','demo_hazir') AND b.opted_out = false AND b.merged_into IS NULL
+          AND NOT EXISTS (SELECT 1 FROM hunter_outreach o WHERE o.business_id = b.id AND o.status = 'gonderildi')
+        ORDER BY b.created_at DESC, b.id DESC LIMIT 500`,
     );
     return { items: rows };
   },
 
-  /** Seçilen işletmeleri "İncelendi"den "Yeni"ye döndürür. İnceleme bulguları silinmez; bu işlem de geri alınabilir. */
+  /** Seçilen işletmeleri "İncelendi" ya da "Demo hazır"dan "Yeni"ye döndürür. Bulgular ve demo silinmez; geri alınabilir. */
   async restoreToNew(env: EnvSource, body: Row) {
-    const ids: number[] = (Array.isArray(body.ids) ? body.ids : []).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 300);
+    const ids: number[] = (Array.isArray(body.ids) ? body.ids : []).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 500);
     if (!ids.length) throw new Error('İşletme seçin');
     const batchId = batchIdFrom(body.batchId);
     let restored = 0;
     for (const id of ids) {
-      const updated = await runQuery(env, `UPDATE hunter_businesses SET stage = 'yeni', updated_at = NOW() WHERE id = $1 AND stage = 'incelendi' RETURNING id`, [id]);
+      const prev = await runQuery(env, `SELECT stage FROM hunter_businesses WHERE id = $1 AND stage IN ('incelendi','demo_hazir')`, [id]);
+      const from = prev[0]?.stage as string | undefined;
+      if (!from) continue;
+      const updated = await runQuery(env, `UPDATE hunter_businesses SET stage = 'yeni', updated_at = NOW() WHERE id = $1 AND stage = $2 RETURNING id`, [id, from]);
       if (!updated.length) continue;
-      await recordStage(env, batchId, 'yeniye_don', id, 'incelendi', 'yeni');
-      await logActivity(env, id, 'yeniye_donduruldu', null);
+      await recordStage(env, batchId, 'yeniye_don', id, from, 'yeni');
+      await logActivity(env, id, 'yeniye_donduruldu', { eski: from });
       restored += 1;
     }
     return { restored, undo: restored ? { batchId, count: restored } : null };
+  },
+
+  /**
+   * Detaylı arama: sitesi ya da Instagram'ı eksik işletme için ücretsiz yollarla site, Instagram, e-posta,
+   * logo ve fotoğraf arar. Yalnızca boş alanlar, yalnızca doğrulanmış bulgularla doldurulur.
+   */
+  async deepSearch(env: EnvSource, body: Row) {
+    const id = asInt(body.id);
+    if (!id) throw new Error('id zorunlu');
+    const started = Date.now();
+    const settings = await getHunterSettings(env);
+    await countUsage(env, 'detayli_arama', 1, settings.discovery.dailyAuditLimit);
+    const b = await getBusiness(env, id);
+    const result = await deepSearch(env, runQuery, b);
+    const pick = (field: string) => result.findings.find((f) => f.field === field && f.verified)?.value ?? null;
+    const applied: string[] = [];
+    let website: string | null = null;
+    const foundSite = pick('website');
+    if (!b.website && foundSite) {
+      try {
+        website = normalizeUrl(foundSite).toString().slice(0, 300);
+      } catch {
+        website = null;
+      }
+    }
+    const instagram = !b.instagram ? cleanHandle(pick('instagram')) : null;
+    const email = !b.email ? pick('email') : null;
+    await runQuery(
+      env,
+      `UPDATE hunter_businesses SET website = COALESCE(website, $2), instagram = COALESCE(instagram, $3), email = COALESCE(email, $4),
+         deep_search = $5::jsonb, deep_searched_at = NOW(), updated_at = NOW() WHERE id = $1`,
+      [id, website, instagram, email, JSON.stringify(result)],
+    );
+    if (website) applied.push('web sitesi');
+    if (instagram) applied.push('Instagram');
+    if (email) applied.push('e-posta');
+    // Yeni bulunan site incelenir (aşama değişmez) ve demo için logo/fotoğrafları toplanır.
+    if (website) {
+      try {
+        await actions.audit(env, { ids: [id], keepStage: true });
+      } catch {
+        /* inceleme başarısızsa bulgular yine kaydedilmiş olur */
+      }
+      // Demo zaten varsa yeni sitenin logo ve fotoğrafları hemen alınır; yoksa demo kurulurken alınır.
+      if (b.demo_token && Date.now() - started < 30000) {
+        try {
+          const assets = await collectDemoAssets(website);
+          await runQuery(env, 'UPDATE hunter_businesses SET demo_assets = $2::jsonb WHERE id = $1', [id, JSON.stringify(assets)]);
+        } catch {
+          /* görsel toplanamadıysa geç */
+        }
+      }
+    }
+    await rescore(env, id, settings);
+    await logActivity(env, id, 'detayli_arama', { bulunan: applied, gorsel: result.media });
+    return { result, applied, business: await getBusiness(env, id) };
+  },
+
+  /** Demoda kullanılan görseller (site + yüklenen + Instagram). */
+  async media(env: EnvSource, q: URLSearchParams) {
+    const id = asInt(q.get('id'));
+    if (!id) throw new Error('id zorunlu');
+    const b = await getBusiness(env, id);
+    const rows = await mediaRows(env, runQuery, id);
+    const assets = await demoAssetsFor(env, runQuery, b);
+    return {
+      items: rows.map((r) => ({ id: Number(r.id), kind: r.kind, source: r.source, w: r.w, h: r.h, link: r.link, created_at: r.created_at })),
+      site: { logo: Boolean((b.demo_assets as DemoAssets | null)?.logo), photos: (b.demo_assets as DemoAssets | null)?.photos?.length ?? 0 },
+      used: { logo: assets?.logo?.source ?? null, photos: assets?.photos?.length ?? 0 },
+    };
+  },
+
+  /** Panelden logo ya da fotoğraf yükler (tarayıcıda küçültülmüş JPEG/PNG/WebP). */
+  async mediaUpload(env: EnvSource, body: Row) {
+    const id = asInt(body.id);
+    if (!id) throw new Error('id zorunlu');
+    await getBusiness(env, id);
+    const kind = body.kind === 'logo' ? 'logo' : 'photo';
+    const raw = String(body.data ?? '').replace(/^data:image\/[a-z+]+;base64,/i, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(raw)) throw new Error('Görsel okunamadı');
+    const buffer = Buffer.from(raw, 'base64');
+    if (buffer.length > 1_400_000) throw new Error('Görsel çok büyük (en fazla 1,4 MB)');
+    const size = imageSize(buffer);
+    if (!size || !['image/png', 'image/jpeg', 'image/webp'].includes(size.type)) throw new Error('Yalnızca JPEG, PNG ya da WebP yüklenebilir');
+    const count = await runQuery(env, `SELECT COUNT(*)::int AS n FROM hunter_media WHERE business_id = $1 AND source = 'yukleme'`, [id]);
+    if (Number(count[0]?.n ?? 0) >= 20) throw new Error('Bir işletmeye en fazla 20 görsel yüklenebilir');
+    if (kind === 'logo') await runQuery(env, `DELETE FROM hunter_media WHERE business_id = $1 AND source = 'yukleme' AND kind = 'logo'`, [id]);
+    const mediaId = await storeMedia(env, runQuery, id, kind, 'yukleme', buffer, null);
+    if (!mediaId) throw new Error('Görsel kaydedilemedi');
+    await logActivity(env, id, 'gorsel_yuklendi', { tur: kind });
+    return { id: mediaId };
+  },
+
+  async mediaDelete(env: EnvSource, body: Row) {
+    const id = asInt(body.id);
+    const mediaId = asInt(body.mediaId);
+    if (!id || !mediaId) throw new Error('id zorunlu');
+    await runQuery(env, 'DELETE FROM hunter_media WHERE id = $1 AND business_id = $2', [mediaId, id]);
+    return { ok: true };
   },
 
   /** Günün listesi: mesaj atılacak en iyi işletmeler ve takip günü gelenler, hazır taslaklarıyla. */
@@ -1066,6 +1182,15 @@ export const actions = {
         done.push('site incelendi');
       } catch {
         done.push('site incelenemedi');
+      }
+      b = await getBusiness(env, id);
+    }
+    if ((!b.website || !b.instagram) && !b.deep_searched_at && body.deep !== false) {
+      try {
+        const r = await actions.deepSearch(env, { id });
+        done.push(r.applied.length ? `detaylı aramada ${r.applied.join(', ')} bulundu` : 'detaylı arama yapıldı');
+      } catch {
+        done.push('detaylı arama yapılamadı');
       }
       b = await getBusiness(env, id);
     }

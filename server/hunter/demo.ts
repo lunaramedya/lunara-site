@@ -7,7 +7,19 @@ import { guessSector, stockUrl, type Sector } from './sectors.js';
 
 export type DemoFamily = 'yeme_icme' | 'guzellik' | 'saglik' | 'hizmet' | 'magaza';
 
+export type DemoStyle = 'editoryal' | 'cesur' | 'zarif' | 'klasik';
+
+export const DEMO_STYLES: DemoStyle[] = ['editoryal', 'cesur', 'zarif', 'klasik'];
+
+/** Sektöre göre varsayılan tasarım: güzellik zarif, yeme-içme ve mağaza editoryal, diğerleri cesur. */
+export function defaultStyle(family: DemoFamily): DemoStyle {
+  if (family === 'guzellik') return 'zarif';
+  if (family === 'yeme_icme' || family === 'magaza') return 'editoryal';
+  return 'cesur';
+}
+
 export type DemoConfig = {
+  style?: DemoStyle;
   family: DemoFamily;
   primary: string;
   accent: string;
@@ -77,6 +89,7 @@ export function defaultDemoConfig(business: DemoBusiness, types: string[] = [], 
   const what = (business.category ?? sector.label).toLocaleLowerCase('tr-TR');
   const where = business.district ? `${locative(business.district)} ` : '';
   return {
+    style: defaultStyle(sector.family),
     family: sector.family,
     primary: themeColor && usableBrandColor(themeColor) ? themeColor : sector.primary,
     accent: sector.accent,
@@ -121,6 +134,15 @@ function dataNote(source: string | null | undefined) {
   return 'İşletme bilgileri, fotoğraflar ve yorumlar Google Haritalar’dan alınmıştır.';
 }
 
+function sourceNote(assets: DemoAssets | null) {
+  const all = [assets?.logo, ...(assets?.photos ?? [])].filter(Boolean);
+  const parts: string[] = [];
+  if (all.some((x) => (x?.source ?? 'site') === 'site')) parts.push('işletmenin kendi web sitesinden');
+  if (all.some((x) => x?.source === 'instagram')) parts.push('işletmenin Instagram hesabından');
+  if (all.some((x) => x?.source === 'yukleme')) parts.push('işletmenin paylaştığı görsellerden');
+  return parts.length ? `Logo ve fotoğraflar ${parts.join(' ve ')} alınmıştır.` : '';
+}
+
 const SMALL_WORDS = new Set(['ve', '&', 'the', 'and', 'ile', 'de', 'da', '-', '|']);
 
 /** Logo bulunamazsa işletme adından baş harfli şık bir rozet. */
@@ -131,6 +153,13 @@ export function monogram(name: string) {
     .filter((w) => w && !SMALL_WORDS.has(w.toLocaleLowerCase('tr-TR')));
   const letters = (words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toLocaleUpperCase('tr-TR');
   return letters || 'L';
+}
+
+/** Görsel adresi değişince önbelleğin yenilenmesi için kısa sürüm etiketi. */
+function ver(value: string) {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
 }
 
 type Img = { src: string; large: string; alt: string; credit: string; stock: boolean };
@@ -160,6 +189,7 @@ export function renderDemoHtml(input: {
   const primary = color(config.primary, fam.primary);
   const accent = color(config.accent, fam.accent);
   const onPrimary = luminance(primary) > 0.45 ? '#141414' : '#ffffff';
+  const style: DemoStyle = config.style && DEMO_STYLES.includes(config.style) ? config.style : defaultStyle(config.family);
   const t = encodeURIComponent(token);
   const googlePhotos = details?.photos ?? [];
   const reviews = (details?.reviews ?? []).filter((r) => r.text && r.rating >= 4).slice(0, 3);
@@ -186,11 +216,11 @@ export function renderDemoHtml(input: {
       credit: `Fotoğraf: ${p.attributions.map((a) => a.displayName).join(', ') || 'Google kullanıcısı'} · Google`,
       stock: false,
     })),
-    ...(assets?.photos ?? []).map((_, i) => ({
-      src: `/d/${t}/gorsel/${i}`,
-      large: `/d/${t}/gorsel/${i}`,
+    ...(assets?.photos ?? []).map((p, i) => ({
+      src: `/d/${t}/gorsel/${i}?v=${ver(p.url)}`,
+      large: `/d/${t}/gorsel/${i}?v=${ver(p.url)}`,
       alt: `${b.name} fotoğraf`,
-      credit: 'İşletmenin web sitesinden',
+      credit: p.source === 'instagram' ? 'İşletmenin Instagram paylaşımından' : p.source === 'yukleme' ? `${b.name}` : 'İşletmenin web sitesinden',
       stock: false,
     })),
   ];
@@ -202,8 +232,9 @@ export function renderDemoHtml(input: {
   const usedStock = [hero, heroSide, ...gallery].some((i) => i?.stock);
   const usedSite = (assets?.photos?.length ?? 0) > 0 || !!assets?.logo;
 
-  const logo = assets?.logo
-    ? `<span class="logo-img"><img src="/d/${t}/logo" alt="${e(b.name)} logosu"></span>`
+  const logoSrc = assets?.logo ? `/d/${t}/logo?v=${ver(assets.logo.url)}` : null;
+  const logo = logoSrc
+    ? `<span class="logo-img"><img src="${logoSrc}" alt="${e(b.name)} logosu"></span>`
     : `<span class="mono" aria-hidden="true">${e(monogram(b.name))}</span>`;
   const heading = sector.serif ? "'Instrument Serif', Georgia, serif" : "'Archivo', system-ui, sans-serif";
   const headingWeight = sector.serif ? 400 : 800;
@@ -212,6 +243,73 @@ export function renderDemoHtml(input: {
   const imgTag = (img: Img, cls: string, eager = false) =>
     `<figure class="${cls}"><img src="${e(img.src)}" srcset="${e(img.src)} 800w, ${e(img.large)} 1600w" sizes="(max-width: 760px) 100vw, 50vw" alt="${e(img.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}><figcaption>${e(img.credit)}</figcaption></figure>`;
   const stars = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
+
+
+  const facts = `${b.rating ? `<li><span class="star">★</span><b>${e(b.rating.toLocaleString('tr-TR'))}</b> Google’da ${e(b.reviewCount ?? 0)} yorum</li>` : ''}
+${b.district ? `<li>${ICON.pin}<b>${e(b.district)}</b></li>` : ''}
+${today ? `<li>${ICON.clock}Bugün <b>${e(today)}</b></li>` : ''}`;
+  const eyebrow = e([b.category, b.district].filter(Boolean).join(' · ') || sector.label);
+  const title = e(config.headline || b.name);
+  const actionsHtml = `<div class="actions"><a class="btn" href="${e(ctaHref)}"${ext(ctaHref)}>${ICON.arrow}${e(ctaLabel)}</a><a class="btn ghost" href="${e(second.href)}"${ext(second.href)}>${e(second.label)}</a></div>`;
+  const bg = (img: Img, cls: string) => `<figure class="${cls}"><img src="${e(img.large)}" alt="${e(img.alt)}" fetchpriority="high"><figcaption>${e(img.credit)}</figcaption></figure>`;
+  const ring = `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rp" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#rp">${e(`${b.name} · ${b.district ?? sector.label} · ${b.category ?? ''} · `.toLocaleUpperCase('tr-TR').slice(0, 64))}</textPath></text></svg>`;
+  const igPhotos = (assets?.photos ?? []).map((p, i) => ({ p, i })).filter((x) => x.p.source === 'instagram').slice(0, 6);
+  let heroHtml = `<section class="hero"><div class="wrap">
+<div class="text">
+<span class="eyebrow">${e([b.category, b.district].filter(Boolean).join(' · ') || sector.label)}</span>
+<h1>${e(config.headline || b.name)}</h1>
+<p class="sub">${e(config.subheadline)}</p>
+<div class="actions"><a class="btn" href="${e(ctaHref)}"${ext(ctaHref)}>${ICON.arrow}${e(ctaLabel)}</a><a class="btn ghost" href="${e(second.href)}"${ext(second.href)}>${e(second.label)}</a></div>
+<ul class="facts">
+${b.rating ? `<li><span class="star">★</span><b>${e(b.rating.toLocaleString('tr-TR'))}</b> Google’da ${e(b.reviewCount ?? 0)} yorum</li>` : ''}
+${b.district ? `<li>${ICON.pin}<b>${e(b.district)}</b></li>` : ''}
+${today ? `<li>${ICON.clock}Bugün <b>${e(today)}</b></li>` : ''}
+</ul>
+</div>
+<div class="media${heroSide ? '' : ' single'}">
+${imgTag(hero, 'm1', true)}
+${heroSide ? imgTag(heroSide, 'm2') : ''}
+${b.address ? `<div class="badge-card"><span class="ic">${ICON.pin}</span><span><small>Adres</small>${e(b.address.length > 70 ? `${b.address.slice(0, 68)}…` : b.address)}</span></div>` : ''}
+</div>
+</div></section>`;
+  if (style === 'editoryal') {
+    heroHtml = `<section class="ehero">${bg(hero, 'ebg')}<div class="wrap ehero-in">
+<span class="eyebrow">${eyebrow}</span>
+<h1>${title}</h1>
+<div class="ehero-row"><p class="sub">${e(config.subheadline)}</p>${actionsHtml}</div>
+<ul class="facts">${facts}</ul>
+</div><a class="scroll-hint" href="#hizmetler" aria-label="Aşağı kaydır">↓</a></section>`;
+  } else if (style === 'cesur') {
+    heroHtml = `<section class="chero"><div class="wrap chero-in">
+<div class="ctext"><span class="eyebrow">${eyebrow}</span><h1>${title}<span class="dot">.</span></h1><p class="sub">${e(config.subheadline)}</p>${actionsHtml}<ul class="facts">${facts}</ul></div>
+<div class="cmedia">${imgTag(hero, 'c1', true)}${heroSide ? imgTag(heroSide, 'c2') : ''}<div class="cbadge">${ring}<span>${ICON.arrow}</span></div></div>
+</div></section>`;
+  } else if (style === 'zarif') {
+    const third = pool[2] ?? null;
+    heroHtml = `<section class="zhero"><div class="wrap">
+<div class="ztext"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1><p class="sub">${e(config.subheadline)}</p>${actionsHtml}<ul class="facts">${facts}</ul></div>
+<div class="zarches">${heroSide ? imgTag(heroSide, 'za side') : ''}${imgTag(hero, 'za main', true)}${third ? imgTag(third, 'za side') : ''}</div>
+</div></section>`;
+  }
+  const galleryHead = `<div class="head reveal"><div><span class="kicker">Galeri</span><h2>Bizden kareler</h2></div><p>${own.length ? 'Fotoğraflar işletmenin kendi paylaşımlarından seçildi.' : 'Buradaki görseller temsilidir; yayına alınırken sizin fotoğraflarınızla değiştirilir.'}</p></div>`;
+  const igBlock = igPhotos.length >= 3 && b.instagram
+    ? `<div class="igwall reveal"><div class="ighead"><span class="ic">${ICON.insta}</span><div><b>@${e(b.instagram)}</b><small>Instagram’daki son paylaşımlar</small></div><a class="btn small" href="https://instagram.com/${e(b.instagram)}" target="_blank" rel="noopener">Takip et</a></div>
+<div class="iggrid">${igPhotos.map(({ p, i }) => `<a href="${e(p.link && /^https:\/\/(www\.)?instagram\.com\//.test(p.link) ? p.link : `https://instagram.com/${b.instagram}`)}" target="_blank" rel="noopener"><img src="/d/${t}/gorsel/${i}?v=${ver(p.url)}" alt="${e(b.name)} Instagram paylaşımı" loading="lazy"></a>`).join('')}</div></div>`
+    : '';
+  let galleryHtml = '';
+  if (gallery.length || igBlock) {
+    const body =
+      style === 'editoryal'
+        ? `<div class="strip">${gallery.map((g) => imgTag(g, '')).join('')}</div>`
+        : style === 'cesur'
+          ? `<div class="bento">${gallery.map((g, i) => imgTag(g, `reveal b${i % 6}`)).join('')}</div>`
+          : style === 'zarif'
+            ? `<div class="zgrid">${gallery.map((g) => imgTag(g, 'reveal')).join('')}</div>`
+            : `<div class="gallery">${gallery.map((g) => imgTag(g, 'reveal')).join('')}</div>`;
+    galleryHtml = `<section class="block" id="galeri" style="padding-top:0"><div class="wrap">
+${gallery.length ? galleryHead + body : ''}${igBlock}
+</div></section>`;
+  }
 
   return `<!doctype html>
 <html lang="tr">
@@ -331,10 +429,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 @supports (animation-timeline: view()){
   .reveal{animation:up linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
 }
+${STYLE_CSS}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
-<body>
+<body class="s-${style}">
+<div class="progress" aria-hidden="true"></div>
 <div class="ribbon">Önizleme · Bu sayfa ${e(agency.brandName)} tarafından <b>${e(b.name)}</b> için hazırlanmış bir tasarım örneğidir, resmi siteniz değildir. <a href="#lunara">Ayrıntılar</a></div>
 <header class="nav"><div class="wrap">
 <a class="brand" href="#">${logo}<b>${e(b.name)}</b></a>
@@ -342,24 +442,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
 <a class="btn small" href="${e(ctaHref)}"${ext(ctaHref)}>${e(ctaLabel)}</a>
 </div></header>
 
-<section class="hero"><div class="wrap">
-<div class="text">
-<span class="eyebrow">${e([b.category, b.district].filter(Boolean).join(' · ') || sector.label)}</span>
-<h1>${e(config.headline || b.name)}</h1>
-<p class="sub">${e(config.subheadline)}</p>
-<div class="actions"><a class="btn" href="${e(ctaHref)}"${ext(ctaHref)}>${ICON.arrow}${e(ctaLabel)}</a><a class="btn ghost" href="${e(second.href)}"${ext(second.href)}>${e(second.label)}</a></div>
-<ul class="facts">
-${b.rating ? `<li><span class="star">★</span><b>${e(b.rating.toLocaleString('tr-TR'))}</b> Google’da ${e(b.reviewCount ?? 0)} yorum</li>` : ''}
-${b.district ? `<li>${ICON.pin}<b>${e(b.district)}</b></li>` : ''}
-${today ? `<li>${ICON.clock}Bugün <b>${e(today)}</b></li>` : ''}
-</ul>
-</div>
-<div class="media${heroSide ? '' : ' single'}">
-${imgTag(hero, 'm1', true)}
-${heroSide ? imgTag(heroSide, 'm2') : ''}
-${b.address ? `<div class="badge-card"><span class="ic">${ICON.pin}</span><span><small>Adres</small>${e(b.address.length > 70 ? `${b.address.slice(0, 68)}…` : b.address)}</span></div>` : ''}
-</div>
-</div></section>
+${heroHtml}
 
 ${marquee.length ? `<div class="marquee" aria-hidden="true"><div class="track">${[...marquee, ...marquee, ...marquee, ...marquee].map((m) => `<span>${e(m)}</span>`).join('')}</div></div>` : ''}
 
@@ -372,14 +455,7 @@ ${marquee.length ? `<div class="marquee" aria-hidden="true"><div class="track">$
 <p class="note">Bu başlıklar örnek olarak yazıldı; yayına alınırken sizin hizmetlerinizle değiştirilir.</p>
 </div></section>
 
-${
-  gallery.length
-    ? `<section class="block" id="galeri" style="padding-top:0"><div class="wrap">
-<div class="head reveal"><div><span class="kicker">Galeri</span><h2>Bizden kareler</h2></div><p>${own.length ? 'Fotoğrafların bir kısmı işletmenin kendi paylaşımlarından seçildi.' : 'Buradaki görseller temsilidir; yayına alınırken sizin fotoğraflarınızla değiştirilir.'}</p></div>
-<div class="gallery">${gallery.map((g) => imgTag(g, 'reveal')).join('')}</div>
-</div></section>`
-    : ''
-}
+${galleryHtml}
 
 ${
   reviews.length
@@ -415,10 +491,109 @@ ${details?.hours?.length ? `<div class="row"><span class="ic">${ICON.clock}</spa
 </div></div></section>
 
 <footer><div class="wrap"><span>© ${new Date().getFullYear()} ${e(b.name)} · Tasarım önizlemesi: <a href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a></span>
-<span>${[dataNote(b.source), usedSite ? 'Logo ve bazı fotoğraflar işletmenin kendi web sitesinden alınmıştır.' : '', usedStock ? 'Temsili görseller: Unsplash.' : ''].filter(Boolean).map((x) => e(x)).join(' ')}</span></div></footer>
+<span>${[dataNote(b.source), usedSite ? sourceNote(assets) : '', usedStock ? 'Temsili görseller: Unsplash.' : ''].filter(Boolean).map((x) => e(x)).join(' ')}</span></div></footer>
 ${wa ? `<a class="wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="WhatsApp ile yazın">${ICON.wa}<span>WhatsApp</span></a>` : ''}
 </body></html>`;
 }
+
+
+const STYLE_CSS = `
+.progress{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--a);transform-origin:0 50%;transform:scaleX(0);z-index:60;display:none}
+@supports (animation-timeline: scroll()){.progress{display:block;animation:grow linear both;animation-timeline:scroll(root)}}
+@keyframes grow{to{transform:scaleX(1)}}
+@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.igwall{margin-top:48px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.ighead{display:flex;align-items:center;gap:14px;margin-bottom:16px}.ighead .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
+.ighead .ic svg{width:22px;height:22px}.ighead small{display:block;color:var(--muted);font-size:13px}.ighead .btn{margin-left:auto}
+.iggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.iggrid a{display:block;aspect-ratio:1;overflow:hidden;border-radius:10px}
+.iggrid img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1)}.iggrid a:hover img{transform:scale(1.07)}
+
+/* EDITORYAL: tam ekran fotoğraf, dergi tipografisi, yatay kayan galeri */
+.s-editoryal .ehero{position:relative;min-height:min(92vh,880px);display:flex;align-items:flex-end;color:#fff;overflow:hidden;isolation:isolate}
+.s-editoryal .ebg{position:absolute;inset:0;margin:0;z-index:-2}.s-editoryal .ebg img{width:100%;height:100%;object-fit:cover;animation:kb 14s cubic-bezier(.2,.8,.2,1) both}
+.s-editoryal .ebg figcaption{left:auto;right:16px;bottom:16px}
+.s-editoryal .ehero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.2) 40%,rgba(0,0,0,.78) 100%)}
+.s-editoryal .ehero-in{padding:120px 0 56px}
+.s-editoryal .ehero .eyebrow{color:#fff}.s-editoryal .ehero .eyebrow:before{background:var(--a)}
+.s-editoryal .ehero h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(56px,11vw,168px);line-height:.92;letter-spacing:-.02em;margin:18px 0 28px;max-width:14ch;text-wrap:balance;animation:up 1s cubic-bezier(.2,.8,.2,1) both}
+.s-editoryal .ehero-row{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-end;justify-content:space-between}
+.s-editoryal .ehero .sub{color:rgba(255,255,255,.86);max-width:520px;margin:0;font-size:clamp(18px,2vw,22px)}
+.s-editoryal .ehero .btn.ghost{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.s-editoryal .ehero .facts li{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(8px)}.s-editoryal .ehero .facts b{color:#fff}
+.s-editoryal .scroll-hint{position:absolute;right:28px;bottom:28px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);font-size:20px;animation:up 1.4s .6s both}
+@media(max-width:700px){.s-editoryal .scroll-hint{display:none}}
+.s-editoryal .head h2,.s-editoryal .lunara h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.015em}
+.s-editoryal .services{counter-reset:s;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+.s-editoryal .svc{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:26px 0;display:grid;grid-template-columns:80px 1fr auto;align-items:center;gap:20px}
+.s-editoryal .svc:after{display:none}.s-editoryal .svc:hover{transform:none;box-shadow:none;padding-left:14px}
+.s-editoryal .svc h3{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(30px,4.4vw,56px);letter-spacing:-.01em;transition:color .3s}
+.s-editoryal .svc:hover h3{color:var(--p)}.s-editoryal .svc p{max-width:260px;text-align:right}
+@media(max-width:700px){.s-editoryal .svc{grid-template-columns:44px 1fr}.s-editoryal .svc p{display:none}}
+.s-editoryal .strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 590px));scrollbar-width:thin}
+.s-editoryal .strip figure{flex:0 0 min(78vw,440px);aspect-ratio:3/4;margin:0;border-radius:6px;overflow:hidden;position:relative;scroll-snap-align:start}
+.s-editoryal .strip figure:nth-child(even){aspect-ratio:4/5;align-self:flex-end}
+.s-editoryal .strip img{width:100%;height:100%;object-fit:cover}
+
+/* CESUR: koyu zemin, dev yazı, dönen rozet, bento ızgara */
+.s-cesur{--bg:#0c0c10;--card:#16161c;--ink:#f4f3f6;--muted:#a3a1ab;--line:rgba(255,255,255,.1)}
+.s-cesur .nav{background:rgba(12,12,16,.75)}.s-cesur .logo-img{background:#fff}
+.s-cesur .chero{padding:72px 0 40px;position:relative;overflow:hidden}
+.s-cesur .chero:before{content:"";position:absolute;width:900px;height:900px;left:-300px;top:-420px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--p) 70%,transparent),transparent 62%);opacity:.55;filter:blur(20px)}
+.s-cesur .chero-in{display:grid;grid-template-columns:1.15fr 1fr;gap:48px;align-items:center;position:relative}
+@media(max-width:900px){.s-cesur .chero-in{grid-template-columns:1fr}}
+.s-cesur .chero h1{font-family:'Archivo',system-ui,sans-serif;font-weight:900;font-size:clamp(52px,9vw,128px);line-height:.9;letter-spacing:-.055em;margin:18px 0 22px;text-transform:uppercase;background:linear-gradient(180deg,#fff 30%,color-mix(in srgb,#fff 55%,var(--a)));-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .9s both}
+.s-cesur .chero .dot{color:var(--a);-webkit-text-fill-color:var(--a)}
+.s-cesur .eyebrow,.s-cesur .kicker{color:var(--a)}
+.s-cesur .chero .sub{color:var(--muted);max-width:520px;margin:0 0 28px;font-size:clamp(18px,2vw,21px)}
+.s-cesur .btn{background:var(--a);color:#111;box-shadow:0 14px 40px -14px var(--a)}.s-cesur .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.s-cesur .facts li{background:#16161c;border-color:rgba(255,255,255,.1)}
+.s-cesur .cmedia{position:relative;aspect-ratio:4/5;max-height:640px}
+.s-cesur .cmedia figure{position:absolute;margin:0;overflow:hidden;border-radius:28px;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+.s-cesur .cmedia .c1{inset:0 0 14% 12%;animation:zoom 1.2s both}.s-cesur .cmedia .c2{width:46%;aspect-ratio:1;left:0;bottom:0;border:6px solid var(--bg);animation:zoom 1.2s .2s both}
+.s-cesur .cmedia img{width:100%;height:100%;object-fit:cover}
+.s-cesur .cbadge{position:absolute;right:-10px;bottom:4%;width:132px;height:132px;border-radius:50%;background:var(--a);color:#111;display:grid;place-items:center;box-shadow:0 20px 40px -18px rgba(0,0,0,.7)}
+.s-cesur .cbadge .ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 18s linear infinite;font:700 13px 'Archivo',sans-serif;letter-spacing:.2em;fill:#111}
+.s-cesur .cbadge span svg{width:28px;height:28px;transform:rotate(-45deg)}
+@media(max-width:900px){.s-cesur .cmedia{aspect-ratio:1}.s-cesur .cbadge{width:104px;height:104px;right:4px}}
+.s-cesur .marquee{background:var(--a);color:#111}.s-cesur .marquee span:after{color:#111}
+.s-cesur .svc{background:#16161c;border-color:rgba(255,255,255,.08);position:sticky;top:96px}
+.s-cesur .services{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.s-cesur .svc h3{font-weight:800;text-transform:uppercase;letter-spacing:-.03em}.s-cesur .svc .n{color:var(--a)}
+.s-cesur .svc:after{background:color-mix(in srgb,var(--a) 22%,transparent)}
+.s-cesur .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:220px;gap:12px}
+.s-cesur .bento figure{margin:0;position:relative;overflow:hidden;border-radius:22px}.s-cesur .bento img{width:100%;height:100%;object-fit:cover;transition:transform 1s}
+.s-cesur .bento figure:hover img{transform:scale(1.06)}
+.s-cesur .bento .b0{grid-column:span 2;grid-row:span 2}.s-cesur .bento .b3{grid-column:span 2}
+@media(max-width:760px){.s-cesur .bento{grid-template-columns:repeat(2,1fr);grid-auto-rows:160px}.s-cesur .bento .b3{grid-column:span 2}}
+.s-cesur .dark{background:#060608}.s-cesur .panel,.s-cesur .igwall{background:#16161c}
+.s-cesur .row .ic{background:color-mix(in srgb,var(--a) 22%,#16161c);color:var(--a)}
+.s-cesur footer{color:var(--muted)}.s-cesur .ribbon{background:#000}
+
+/* ZARİF: krem zemin, serif başlık, kemer çerçeveli fotoğraflar */
+.s-zarif{--bg:color-mix(in srgb,var(--a) 10%,#faf6f0);--card:#fffdf9;--line:color-mix(in srgb,var(--p) 14%,transparent)}
+.s-zarif h1,.s-zarif h2,.s-zarif h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.s-zarif .zhero{padding:64px 0 56px;text-align:center;position:relative}
+.s-zarif .ztext{max-width:820px;margin:0 auto}
+.s-zarif .zhero .eyebrow{justify-content:center}.s-zarif .zhero .eyebrow:after{content:"";width:28px;height:2px;background:var(--a)}
+.s-zarif .zhero h1{font-size:clamp(52px,9vw,124px);line-height:.95;margin:16px 0 18px;animation:up 1s both}
+.s-zarif .zhero h1:first-letter{font-style:italic;color:var(--p)}
+.s-zarif .zhero .sub{color:var(--muted);margin:0 auto 28px;max-width:560px;font-size:clamp(18px,2vw,21px)}
+.s-zarif .zhero .actions,.s-zarif .zhero .facts{justify-content:center}
+.s-zarif .zarches{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:18px;align-items:end;margin-top:56px}
+.s-zarif .za{margin:0;position:relative;overflow:hidden;border-radius:999px 999px 26px 26px;box-shadow:0 30px 60px -34px rgba(0,0,0,.45)}
+.s-zarif .za img{width:100%;height:100%;object-fit:cover}.s-zarif .za.main{aspect-ratio:3/4;animation:zoom 1.2s both}.s-zarif .za.side{aspect-ratio:3/4.2;animation:up 1.2s .2s both}
+.s-zarif .za figcaption{left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:760px){.s-zarif .zarches{grid-template-columns:1fr}.s-zarif .za.side{display:none}}
+.s-zarif .marquee{background:transparent;color:var(--p);border-color:var(--line)}.s-zarif .marquee span{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400}
+.s-zarif .svc{text-align:center;border-radius:200px 200px 24px 24px;padding:56px 26px 30px}.s-zarif .svc h3{margin:18px 0 8px}.s-zarif .svc:after{display:none}
+.s-zarif .svc .n{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--a) 35%,#fff);font-family:'Instrument Serif',Georgia,serif;font-size:18px}
+.s-zarif .zgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.s-zarif .zgrid figure{margin:0;position:relative;overflow:hidden;aspect-ratio:3/4;border-radius:180px 180px 18px 18px}.s-zarif .zgrid figure:nth-child(3n+2){border-radius:18px;transform:translateY(32px)}
+.s-zarif .zgrid img{width:100%;height:100%;object-fit:cover}
+@media(max-width:700px){.s-zarif .zgrid{grid-template-columns:repeat(2,1fr)}.s-zarif .zgrid figure:nth-child(3n+2){transform:none}}
+.s-zarif .dark{background:color-mix(in srgb,var(--p) 88%,#000)}.s-zarif .review{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+`;
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {

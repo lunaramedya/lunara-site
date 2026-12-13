@@ -95,6 +95,8 @@ export type Business = {
   details: { photos?: unknown[]; reviews?: Array<{ author: string; rating: number; text: string }>; summary?: string | null; hours?: string[] } | null;
   demo_token: string | null;
   demo_config: DemoConfig | null;
+  deep_search?: DeepResult | null;
+  deep_searched_at?: string | null;
   demo_views: number | null;
   demo_last_viewed_at: string | null;
   opted_out: boolean;
@@ -132,7 +134,18 @@ export type IgStats = {
   checkedAt: string;
 };
 
+export type DeepResult = {
+  checkedAt: string;
+  findings: { field: string; value: string; source: string; verified: boolean; note?: string }[];
+  instagramGuesses: string[];
+  websiteGuesses: { host: string; status: string }[];
+  media: { logo: number; photos: number; videos: number; source: string | null };
+  instagramApi: boolean;
+  log: string[];
+};
+
 export type DemoConfig = {
+  style?: 'editoryal' | 'cesur' | 'zarif' | 'klasik';
   family: 'yeme_icme' | 'guzellik' | 'saglik' | 'hizmet' | 'magaza';
   primary: string;
   accent: string;

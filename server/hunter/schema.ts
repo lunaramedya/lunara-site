@@ -135,6 +135,22 @@ const statements = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     undone_at TIMESTAMPTZ
   )`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS deep_search JSONB`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS deep_searched_at TIMESTAMPTZ`,
+  `CREATE TABLE IF NOT EXISTS hunter_media (
+    id BIGSERIAL PRIMARY KEY,
+    business_id BIGINT NOT NULL REFERENCES hunter_businesses(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    w INTEGER,
+    h INTEGER,
+    bytes BYTEA NOT NULL,
+    link TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_hunter_media_business ON hunter_media (business_id)`,
   `CREATE TABLE IF NOT EXISTS hunter_usage (
     day DATE NOT NULL,
     kind TEXT NOT NULL,

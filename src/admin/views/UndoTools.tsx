@@ -125,15 +125,29 @@ export function RecentChangesCard({ refreshKey, onChanged, onAuthError }: { refr
   );
 }
 
-type Candidate = { id: number; name: string; category: string | null; district: string | null; website: string | null; audited_at: string };
+type Candidate = {
+  id: number;
+  name: string;
+  category: string | null;
+  district: string | null;
+  website: string | null;
+  stage: string;
+  created_at: string;
+  audited_at: string;
+  has_demo: boolean;
+  changed_at: string | null;
+};
 
-/** "Geri al" özelliğinden önce yanlışlıkla incelemeye alınanları bulup onayla "Yeni"ye döndürür. */
-export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () => Promise<void> | void; onAuthError: (e: unknown) => void }) {
+const STAGE_TR: Record<string, string> = { incelendi: 'İncelendi', demo_hazir: 'Demo hazır' };
+
+/** Mesajı gönderilmemiş "İncelendi" ve "Demo hazır" işletmeleri seçip "Yeni" aşamasına döndürür. */
+export function AuditRecoveryCard({ onChanged, onAuthError, autoLoad = false }: { onChanged: () => Promise<void> | void; onAuthError: (e: unknown) => void; autoLoad?: boolean }) {
   const [items, setItems] = useState<Candidate[] | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
+  const [grouping, setGrouping] = useState<'eklenme' | 'degisim'>('eklenme');
 
   const load = useCallback(async () => {
     try {
@@ -144,20 +158,30 @@ export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () =>
     }
   }, [onAuthError]);
 
-  // Aynı dakikada incelenenler birlikte gösterilir; toplu yanlış tıklama genelde tek grupta toplanır.
+  useEffect(() => {
+    if (autoLoad) void load();
+  }, [autoLoad, load]);
+
+  // Aynı aramada eklenenler (ya da aynı dakikada aşaması değişenler) birlikte gösterilir.
   const groups = useMemo(() => {
     const map = new Map<string, Candidate[]>();
     for (const c of items ?? []) {
-      const key = c.audited_at.slice(0, 16);
+      const at = grouping === 'eklenme' ? c.created_at : c.changed_at ?? c.audited_at;
+      const key = (at ?? '').slice(0, 16);
       map.set(key, [...(map.get(key) ?? []), c]);
     }
-    return [...map.entries()].map(([key, list]) => ({ key, at: list[0].audited_at, list }));
-  }, [items]);
+    return [...map.entries()]
+      .map(([key, list]) => ({ key, at: grouping === 'eklenme' ? list[0].created_at : list[0].changed_at ?? list[0].audited_at, list }))
+      .sort((a, b) => (a.key < b.key ? 1 : -1));
+  }, [items, grouping]);
+
+  const allIds = (items ?? []).map((c) => c.id);
+  const allSelected = allIds.length > 0 && allIds.every((id) => selected.includes(id));
 
   return (
-    <Card title="Yanlışlıkla incelemeye alınanları düzelt">
+    <Card title="İncelendi ve Demo hazır olanları Yeni’ye döndür">
       <p className="text-sm text-[var(--color-muted)]">
-        “Geri al” butonu gelmeden önce incelemeye alınmış, demosu ve mesajı olmayan işletmeleri listeler. Seçtiklerinizi “Yeni” aşamasına döndürür. İnceleme bulguları silinmez.
+        Mesajı hiç gönderilmemiş, “İncelendi” ya da “Demo hazır” aşamasındaki tüm işletmeler burada. Seçtiklerinizi “Yeni” aşamasına döndürür. Site incelemesi ve hazırlanan demo silinmez, bu işlem de geri alınabilir.
       </p>
       {message ? (
         <div className="mt-3">
@@ -182,9 +206,22 @@ export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () =>
           Listeyi göster
         </Btn>
       ) : !items.length ? (
-        <p className="mt-3 text-sm text-[var(--color-muted)]">Düzeltilecek işletme yok.</p>
+        <p className="mt-3 text-sm text-[var(--color-muted)]">Döndürülecek işletme yok.</p>
       ) : (
         <div className="mt-3 space-y-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="inline-flex items-center gap-2 font-medium">
+              <input type="checkbox" checked={allSelected} onChange={(e) => setSelected(e.target.checked ? allIds : [])} />
+              Tümünü seç ({items.length})
+            </label>
+            <span className="text-[var(--color-muted)]">Grupla:</span>
+            <Btn small tone={grouping === 'eklenme' ? 'primary' : undefined} onClick={() => setGrouping('eklenme')}>
+              Eklendiği arama
+            </Btn>
+            <Btn small tone={grouping === 'degisim' ? 'primary' : undefined} onClick={() => setGrouping('degisim')}>
+              Aşamanın değiştiği an
+            </Btn>
+          </div>
           {groups.map((g) => {
             const ids = g.list.map((c) => c.id);
             const all = ids.every((id) => selected.includes(id));
@@ -192,7 +229,7 @@ export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () =>
               <div key={g.key} className="rounded-[16px] border border-[var(--color-border)] p-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input type="checkbox" checked={all} onChange={(e) => setSelected((s) => (e.target.checked ? [...new Set([...s, ...ids])] : s.filter((x) => !ids.includes(x))))} />
-                  {dateTr(g.at, true)} · {g.list.length} işletme
+                  {g.at ? dateTr(g.at, true) : 'Tarih yok'} · {g.list.length} işletme
                 </label>
                 <ul className="mt-2 grid gap-1 pl-6 text-xs text-[var(--color-muted)] sm:grid-cols-2">
                   {g.list.map((c) => (
@@ -200,7 +237,8 @@ export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () =>
                       <label className="inline-flex items-center gap-2">
                         <input type="checkbox" checked={selected.includes(c.id)} onChange={(e) => setSelected((s) => (e.target.checked ? [...s, c.id] : s.filter((x) => x !== c.id)))} />
                         <span className="text-[var(--color-ink)]">{c.name}</span>
-                        {c.category ? <span>· {c.category}</span> : null}
+                        <span>· {STAGE_TR[c.stage] ?? c.stage}</span>
+                        {c.has_demo ? <span>· demosu var</span> : null}
                       </label>
                     </li>
                   ))}
@@ -213,7 +251,7 @@ export function AuditRecoveryCard({ onChanged, onAuthError }: { onChanged: () =>
             small
             disabled={busy || !selected.length}
             onClick={async () => {
-              if (!window.confirm(`${selected.length} işletme “Yeni” aşamasına dönecek. İnceleme bulguları kalacak. Devam edilsin mi?`)) return;
+              if (!window.confirm(`${selected.length} işletme “Yeni” aşamasına dönecek. İnceleme ve demo kalacak. Devam edilsin mi?`)) return;
               setBusy(true);
               try {
                 const r = await api.post<{ restored: number; undo: UndoInfo | null }>('restoreToNew', { ids: selected });

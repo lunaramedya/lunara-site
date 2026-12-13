@@ -9,6 +9,7 @@ import { safeFetchBuffer } from '../server/hunter/safe-fetch.js';
 import { QuotaExceededError } from '../server/hunter/quota.js';
 import { ensureHunterSchema } from '../server/hunter/schema.js';
 import { recordDemoView } from '../server/hunter/service.js';
+import { demoAssetsFor } from '../server/hunter/media.js';
 import { getHunterSettings } from '../server/hunter/settings.js';
 
 const runQuery = (env: Record<string, string | undefined>, sql: string, values: unknown[] = []) => dbQuery(env, sql, values) as Promise<Record<string, any>[]>;
@@ -42,13 +43,31 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     const details = (b.details ?? null) as PlaceDetails | null;
 
-    const assets = (b.demo_assets ?? null) as DemoAssets | null;
+    const assets = (await demoAssetsFor(process.env, runQuery, b)) as DemoAssets | null;
     const asset = q.get('asset');
     if (asset !== null) {
       // İşletmenin kendi sitesindeki logo/fotoğraf, adresi gizli kalacak ve güvenli kontrol edilecek şekilde aktarılır.
       const img = asset === 'logo' ? assets?.logo : assets?.photos?.[Number(asset)];
       if (!img || (asset !== 'logo' && !Number.isInteger(Number(asset)))) {
         res.status(404).end();
+        return;
+      }
+      if (img.url.startsWith('media:')) {
+        // Panelden yüklenen ya da Instagram API'sinden indirilen görsel veritabanından verilir.
+        const mediaId = Number(img.url.slice(6));
+        const m = Number.isInteger(mediaId)
+          ? await runQuery(process.env, `SELECT mime, encode(bytes, 'base64') AS b64 FROM hunter_media WHERE id = $1 AND business_id = $2`, [mediaId, b.id])
+          : [];
+        const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+        if (!m[0] || !allowed.includes(String(m[0].mime))) {
+          res.status(404).end();
+          return;
+        }
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Type', String(m[0].mime));
+        res.status(200).send(Buffer.from(String(m[0].b64), 'base64'));
         return;
       }
       let got;

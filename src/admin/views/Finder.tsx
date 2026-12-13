@@ -165,6 +165,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ found: number; added: number; merged?: number; source?: ResultSource; note?: string | null } | null>(null);
   const [auditNote, setAuditNote] = useState<string | null>(null);
+  const [deepNote, setDeepNote] = useState<string | null>(null);
   const [overtureTotal, setOvertureTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<SearchRow[]>([]);
@@ -202,13 +203,34 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
     setAuditNote(failed ? `${done - failed} site incelendi, ${failed} site açılamadı.` : `${done} sitenin incelemesi bitti. Aşamaları değişmedi.`);
   };
 
+  // Sitesi ya da Instagram'ı eksik yeni işletmeler için arka planda, ikişer ikişer detaylı arama yapılır.
+  const autoDeep = async (ids: number[]) => {
+    let done = 0;
+    let filled = 0;
+    for (let i = 0; i < ids.length; i += 2) {
+      setDeepNote(`Detaylı arama: ${done}/${ids.length} işletme (site, Instagram, e-posta aranıyor)`);
+      const part = ids.slice(i, i + 2);
+      const results = await Promise.allSettled(part.map((id) => api.post<{ applied: string[] }>('deepSearch', { id })));
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value.applied.length) filled += 1;
+        if (r.status === 'rejected' && r.reason instanceof Error && /sınır|limit/i.test(r.reason.message)) {
+          setDeepNote(`Detaylı arama ${done} işletmede durdu: ${r.reason.message}`);
+          return;
+        }
+      }
+      done += part.length;
+    }
+    setDeepNote(`Detaylı arama bitti: ${ids.length} işletmeden ${filled} tanesinde yeni site, Instagram ya da e-posta bulundu.`);
+  };
+
   const runSearch = async () => {
     setBusy(true);
     setError(null);
     setResult(null);
     setAuditNote(null);
+    setDeepNote(null);
     try {
-      const r = await api.post<{ found: number; added: number; merged: number; auditIds: number[]; source: ResultSource; note: string | null }>('search', {
+      const r = await api.post<{ found: number; added: number; merged: number; auditIds: number[]; deepIds?: number[]; source: ResultSource; note: string | null }>('search', {
         query: `${sector} ${area}`.trim(),
         sector,
         area,
@@ -219,7 +241,10 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
       setResult(r);
       onChanged();
       void loadHistory();
-      if (r.auditIds?.length) void autoAudit(r.auditIds);
+      void (async () => {
+        if (r.auditIds?.length) await autoAudit(r.auditIds);
+        if (r.deepIds?.length) await autoDeep(r.deepIds);
+      })();
     } catch (err) {
       onAuthError(err);
       setError(err instanceof Error ? err.message : 'Arama başarısız');
@@ -291,6 +316,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
                 {result.found} işletme bulundu ({SOURCE_NAME[result.source ?? 'google']}), {result.added} tanesi yeni eklendi.{' '}
                 {result.note ? <span className="block text-xs opacity-80">{result.note}</span> : null}
                 {auditNote ? <span className="block text-xs opacity-80">{auditNote}</span> : null}
+                {deepNote ? <span className="block text-xs opacity-80">{deepNote}</span> : null}
                 <button className="underline" onClick={() => go('isletmeler')}>
                   Listeye git
                 </button>

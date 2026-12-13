@@ -18,12 +18,13 @@ import {
   Send,
   ShieldOff,
   SlidersHorizontal,
+  RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
 
-export type Tab = 'ozet' | 'bugun' | 'bul' | 'isletmeler' | 'pano' | 'talepler' | 'ayarlar' | 'ret';
+export type Tab = 'ozet' | 'bugun' | 'bul' | 'isletmeler' | 'pano' | 'talepler' | 'ayarlar' | 'ret' | 'geri';
 
-export const TAB_IDS: Tab[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'talepler', 'ayarlar', 'ret'];
+export const TAB_IDS: Tab[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'talepler', 'ayarlar', 'ret', 'geri'];
 
 export const TAB_TITLES: Record<Tab, { title: string; desc: string }> = {
   ozet: { title: 'Özet', desc: 'Günün durumu, satış hunisi ve takip edilecekler' },
@@ -33,6 +34,7 @@ export const TAB_TITLES: Record<Tab, { title: string; desc: string }> = {
   pano: { title: 'Satış panosu', desc: 'İşletmeleri aşamalarına göre sütunlarda gör ve taşı' },
   talepler: { title: 'Gelen talepler', desc: 'Site formundan ve demo sayfalarından gelenler' },
   ayarlar: { title: 'Ayarlar', desc: 'Bağlantılar, şirket bilgileri, gönderim ve paketler' },
+  geri: { title: 'Geri al', desc: 'Yanlışlıkla yapılan aşama değişikliklerini, birleştirmeleri geri al; işletmeleri Yeni’ye döndür' },
   ret: { title: 'Ret listesi', desc: 'Bir daha mesaj almak istemeyen işletmeler' },
 };
 
@@ -54,6 +56,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     tools: [
       { key: 'ozet', label: 'Özet', desc: 'Huni, takipler ve hangi kanalın işe yaradığı', icon: BarChart3, tab: 'ozet' },
       { key: 'bugun', label: 'Bugünün işleri', desc: 'Bugün yazılacaklar ve takipler, mesajlar hazır', icon: CalendarCheck, tab: 'bugun' },
+      { key: 'geri', label: 'Geri al', desc: 'Yanlışlıkla yapılanları geri al, işletmeleri Yeni’ye döndür', icon: RotateCcw, tab: 'geri' },
     ],
   },
   {
@@ -97,7 +100,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
 ];
 
 /** Sol paneldeki sabit kısayollar. */
-export const PINNED: string[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'takip', 'talepler', 'ayarlar'];
+export const PINNED: string[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'takip', 'talepler', 'geri', 'ayarlar'];
 
 export const ALL_TOOLS: Tool[] = TOOL_GROUPS.flatMap((g) => g.tools);
 
