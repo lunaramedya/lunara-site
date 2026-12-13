@@ -44,6 +44,9 @@ export type HunterSettings = {
     enabled: boolean;
     dailyLimit: number;
   };
+  notify: {
+    demoViewEmail: boolean;
+  };
 };
 
 export const defaultHunterSettings: HunterSettings = {
@@ -83,6 +86,9 @@ export const defaultHunterSettings: HunterSettings = {
   ai: {
     enabled: true,
     dailyLimit: 200,
+  },
+  notify: {
+    demoViewEmail: true,
   },
 };
 

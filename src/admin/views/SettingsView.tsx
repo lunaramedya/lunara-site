@@ -23,12 +23,13 @@ export type HunterSettings = {
   discovery: { defaultCenter: { lat: number; lng: number; label: string }; defaultRadiusM: number; dailyPlacesLimit: number; dailyAuditLimit: number };
   packages: Array<{ id: string; name: string; setupFee: number; monthlyFee: number; description: string }>;
   ai: { enabled: boolean; dailyLimit: number };
+  notify?: { demoViewEmail: boolean };
 };
 
 const ENV_ROWS: Array<{ key: keyof Status['config']; name: string; what: string }> = [
   { key: 'places', name: 'GOOGLE_PLACES_API_KEY', what: 'Google Haritalar araması, fotoğraf ve yorumlar' },
   { key: 'instagram', name: 'META_IG_USER_ID + META_ACCESS_TOKEN', what: 'Instagram takipçi ve gönderi verisi (isteğe bağlı)' },
-  { key: 'ai', name: 'GEMINI_API_KEY', what: 'Taslakları yapay zekâ ile cilalama (isteğe bağlı)' },
+  { key: 'ai', name: 'GEMINI_API_KEY', what: 'Kişiye özel taslakları yapay zekâ ile yazma (ücretsiz anahtar, isteğe bağlı)' },
   { key: 'passwordHashed', name: 'ADMIN_PASSWORD_HASH', what: 'Şifrenin açık metin yerine özet olarak saklanması (önerilir)' },
 ];
 
@@ -75,6 +76,22 @@ export function SettingsView({ status, onSaved, onAuthError }: { status: Status 
         <p className="mt-3 text-xs text-[var(--color-muted)]">
           Anahtarlar buraya yazılmaz. Vercel’de proje ayarlarında Environment Variables bölümüne eklenir; panel yalnızca tanımlı olup olmadığını gösterir.
         </p>
+        <p className="mt-2 text-xs text-[var(--color-muted)]">
+          Gemini anahtarı Google AI Studio’dan kart bilgisi istemeden alınır ve ücretsiz kotayla çalışır. Ödeme hesabı bağlamayın; bağlanmadığı sürece ücret çıkmaz. Anahtar yoksa ya da kota dolarsa taslaklar şablonla yazılmaya devam eder.
+        </p>
+        <div className="mt-4 space-y-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={s.ai.enabled} onChange={(e) => setS({ ...s, ai: { ...s.ai, enabled: e.target.checked } })} /> Anahtar tanımlıysa taslakları yapay zekâ ile yaz
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={s.notify?.demoViewEmail ?? true}
+              onChange={(e) => setS({ ...s, notify: { demoViewEmail: e.target.checked } })}
+            />{' '}
+            Bir işletme demosunu açınca ekibe e-posta gönder (SMTP ayarlıysa)
+          </label>
+        </div>
       </Card>
 
       <Card id="bolum-sirket" title="Şirket ve yasal bilgiler" action={status.complianceGaps.length ? <Badge tone="warn">{status.complianceGaps.length} eksik</Badge> : <Badge tone="good">tamam</Badge>}>

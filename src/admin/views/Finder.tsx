@@ -163,7 +163,8 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
   const [source, setSource] = useState<Source>('otomatik');
   const [radius, setRadius] = useState(status?.settings.discovery.defaultRadiusM ?? 2500);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ found: number; added: number; source?: ResultSource; note?: string | null } | null>(null);
+  const [result, setResult] = useState<{ found: number; added: number; merged?: number; source?: ResultSource; note?: string | null } | null>(null);
+  const [auditNote, setAuditNote] = useState<string | null>(null);
   const [overtureTotal, setOvertureTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<SearchRow[]>([]);
@@ -180,12 +181,34 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Yeni bulunan ve sitesi olan işletmeler, aşamaları değiştirilmeden arka planda incelenir.
+  const autoAudit = async (ids: number[]) => {
+    let done = 0;
+    let failed = 0;
+    for (let i = 0; i < ids.length; i += 4) {
+      setAuditNote(`Siteler inceleniyor: ${done}/${ids.length}`);
+      try {
+        await api.post('audit', { ids: ids.slice(i, i + 4), keepStage: true });
+      } catch (err) {
+        onAuthError(err);
+        failed += Math.min(4, ids.length - i);
+        if (err instanceof Error && /sınır|limit/i.test(err.message)) {
+          setAuditNote(`${done} site incelendi. ${err.message}`);
+          return;
+        }
+      }
+      done = Math.min(i + 4, ids.length);
+    }
+    setAuditNote(failed ? `${done - failed} site incelendi, ${failed} site açılamadı.` : `${done} sitenin incelemesi bitti. Aşamaları değişmedi.`);
+  };
+
   const runSearch = async () => {
     setBusy(true);
     setError(null);
     setResult(null);
+    setAuditNote(null);
     try {
-      const r = await api.post<{ found: number; added: number; source: ResultSource; note: string | null }>('search', {
+      const r = await api.post<{ found: number; added: number; merged: number; auditIds: number[]; source: ResultSource; note: string | null }>('search', {
         query: `${sector} ${area}`.trim(),
         sector,
         area,
@@ -196,6 +219,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
       setResult(r);
       onChanged();
       void loadHistory();
+      if (r.auditIds?.length) void autoAudit(r.auditIds);
     } catch (err) {
       onAuthError(err);
       setError(err instanceof Error ? err.message : 'Arama başarısız');
@@ -266,6 +290,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
               <Notice tone="good">
                 {result.found} işletme bulundu ({SOURCE_NAME[result.source ?? 'google']}), {result.added} tanesi yeni eklendi.{' '}
                 {result.note ? <span className="block text-xs opacity-80">{result.note}</span> : null}
+                {auditNote ? <span className="block text-xs opacity-80">{auditNote}</span> : null}
                 <button className="underline" onClick={() => go('isletmeler')}>
                   Listeye git
                 </button>

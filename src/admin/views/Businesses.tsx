@@ -6,6 +6,8 @@ import { CHANNEL_LABELS, STAGE_LABELS, api, downloadCsv } from '../api';
 import { Badge, Btn, Card, Empty, Notice, ScorePill, Select, TextInput } from '../ui';
 import { BusinessDetail } from './BusinessDetail';
 import { AuditRecoveryCard, RecentChangesCard, UndoNotice, newBatchId, type UndoInfo } from './UndoTools';
+import { DuplicatesCard } from './Duplicates';
+import { runEach } from './bulk';
 
 type Item = {
   id: number;
@@ -55,6 +57,9 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
   const [bulkBusy, setBulkBusy] = useState(false);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
   const [changesKey, setChangesKey] = useState(0);
+  const [bulkStage, setBulkStage] = useState('');
+  const [progress, setProgress] = useState<string | null>(null);
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -99,6 +104,77 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
       // Yarıda kesilse bile o ana kadar değişenler geri alınabilir.
       if (moved) setUndo({ batchId, count: moved, label: 'Site incelemesi' });
       setChangesKey((k) => k + 1);
+      setBulkBusy(false);
+    }
+  };
+
+  /** Seçilenlere sırayla bir işlem uygular; hepsi aynı "geri al" kaydına yazılır. */
+  const bulkRun = async (label: string, ids: number[], fn: (id: number, batchId: string) => Promise<{ undo?: UndoInfo | null } | unknown>, verb: string) => {
+    if (!ids.length) return;
+    setBulkBusy(true);
+    setUndo(null);
+    setBulkNote(null);
+    const batchId = newBatchId();
+    let count = 0;
+    const r = await runEach(ids, 2, async (id) => {
+      const out = (await fn(id, batchId)) as { undo?: UndoInfo | null } | undefined;
+      count += out?.undo?.count ?? 0;
+    }, (doneN) => setProgress(`${verb}: ${doneN}/${ids.length}`));
+    r.errors.forEach(onAuthError);
+    setProgress(null);
+    setBulkNote(`${r.ok} işletme için ${label.toLocaleLowerCase('tr-TR')} tamam${r.errors.length ? `, ${r.errors.length} tanesinde hata: ${r.errors[0] instanceof Error ? r.errors[0].message : 'bilinmeyen'}` : ''}.`);
+    if (count) setUndo({ batchId, count, label });
+    setSelected([]);
+    setChangesKey((k) => k + 1);
+    setBulkBusy(false);
+    await load();
+  };
+
+  const bulkStageChange = async () => {
+    if (!bulkStage || !selected.length) return;
+    setBulkBusy(true);
+    setUndo(null);
+    try {
+      const r = await api.post<{ changed: number; undo: UndoInfo | null }>('bulkStage', { ids: selected, stage: bulkStage, batchId: newBatchId() });
+      setBulkNote(`${r.changed} işletme “${STAGE_LABELS[bulkStage]}” aşamasına alındı.`);
+      if (r.undo) setUndo({ ...r.undo, label: 'Toplu aşama değişikliği' });
+      setSelected([]);
+      setBulkStage('');
+      await load();
+    } catch (err) {
+      onAuthError(err);
+      setError(err instanceof Error ? err.message : 'Aşama değiştirilemedi');
+    } finally {
+      setChangesKey((k) => k + 1);
+      setBulkBusy(false);
+    }
+  };
+
+  /** Sitesi olup incelenmemiş tüm işletmeleri sırayla inceler; aşama değişmez, yalnızca Instagram ve e-posta bulunur. */
+  const autoAudit = async () => {
+    setBulkBusy(true);
+    setBulkNote(null);
+    try {
+      const { ids, total: waiting } = await api.get<{ ids: number[]; total: number }>('pendingAudits', { limit: 200 });
+      if (!ids.length) {
+        setBulkNote('İncelenmeyi bekleyen site yok.');
+        return;
+      }
+      let doneN = 0;
+      let found = 0;
+      for (let i = 0; i < ids.length; i += 4) {
+        const r = await api.post<{ results: Array<{ ok: boolean }> }>('audit', { ids: ids.slice(i, i + 4), keepStage: true });
+        doneN += r.results.length;
+        found += r.results.filter((x) => x.ok).length;
+        setProgress(`Siteler inceleniyor: ${doneN}/${ids.length}`);
+      }
+      setBulkNote(`${found} site incelendi; bulunan Instagram ve e-posta adresleri kaydedildi. Aşamalar değişmedi.${waiting > ids.length ? ` ${waiting - ids.length} site daha bekliyor, tekrar basabilirsiniz.` : ''}`);
+      await load();
+    } catch (err) {
+      onAuthError(err);
+      setError(err instanceof Error ? err.message : 'Otomatik inceleme durdu');
+    } finally {
+      setProgress(null);
       setBulkBusy(false);
     }
   };
@@ -159,13 +235,11 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
             <input type="checkbox" checked={filters.hideClosed === '1'} onChange={(e) => set('hideClosed', e.target.checked ? '1' : '0')} />
             Kaybedilen ve istemeyenleri gizle
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span>{total} işletme</span>
-            {selected.length ? (
-              <Btn small tone="primary" disabled={bulkBusy} onClick={bulkAudit}>
-                {bulkBusy ? 'İnceleniyor…' : `Seçili ${selected.length} siteyi incele`}
-              </Btn>
-            ) : null}
+            <Btn small disabled={bulkBusy} onClick={() => void autoAudit()} title="Sitesi olup incelenmemiş işletmeleri sırayla inceler; aşamaları değiştirmez">
+              Bekleyen siteleri otomatik incele
+            </Btn>
             <Btn small onClick={exportCsv}>
               <Download className="h-3.5 w-3.5" /> CSV
             </Btn>
@@ -173,6 +247,42 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
         </div>
       </Card>
 
+      {selected.length ? (
+        <Card className="sticky top-2 z-10">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-medium text-[var(--color-ink)]">{selected.length} işletme seçili</span>
+            <Btn small tone="primary" disabled={bulkBusy} onClick={bulkAudit}>
+              Siteyi incele
+            </Btn>
+            <Btn small disabled={bulkBusy} onClick={() => void bulkRun('Demo oluşturma', selected, (id, batchId) => api.post('demo', { id, batchId }), 'Demolar hazırlanıyor')}>
+              Demo oluştur
+            </Btn>
+            <Btn small disabled={bulkBusy} onClick={() => void bulkRun('Mesaja hazırlama', selected, (id, batchId) => api.post('prepare', { id, batchId }), 'Hazırlanıyor')} title="Siteyi inceler, demoyu kurar ve mesaj taslağını yazar; hiçbir şey göndermez">
+              Mesaja hazırla
+            </Btn>
+            <Select className="!h-8 !w-auto !py-0 text-xs" value={bulkStage} onChange={(e) => setBulkStage(e.target.value)} aria-label="Yeni aşama">
+              <option value="">Aşamayı değiştir…</option>
+              {Object.entries(STAGE_LABELS)
+                .filter(([k]) => k !== 'ret')
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+            </Select>
+            {bulkStage ? (
+              <Btn small disabled={bulkBusy} onClick={() => void bulkStageChange()}>
+                Uygula
+              </Btn>
+            ) : null}
+            <Btn small tone="ghost" disabled={bulkBusy} onClick={() => setSelected([])}>
+              Seçimi temizle
+            </Btn>
+          </div>
+        </Card>
+      ) : null}
+      {progress ? <Notice tone="info">{progress}</Notice> : null}
+      {bulkNote ? <Notice tone="good">{bulkNote}</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <UndoNotice
         undo={undo}
@@ -264,6 +374,7 @@ export function Businesses({ status, openId, onAuthError }: { status: Status | n
       ) : null}
 
       <RecentChangesCard refreshKey={changesKey} onChanged={load} onAuthError={onAuthError} />
+      <DuplicatesCard onChanged={load} onAuthError={onAuthError} />
       <AuditRecoveryCard
         onChanged={async () => {
           setChangesKey((k) => k + 1);

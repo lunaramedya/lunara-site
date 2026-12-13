@@ -7,6 +7,8 @@ import type { HunterSettings } from './settings.js';
 type EnvSource = Record<string, string | undefined>;
 
 export type MessageFacts = {
+  /** Verinin geldiği yer: google_places, overture, osm, manuel. Mesajda doğru kaynağı söylemek için. */
+  source?: string | null;
   businessName: string;
   category: string | null;
   district: string | null;
@@ -56,7 +58,10 @@ function compliment(f: MessageFacts) {
   if (f.district) {
     return `${f.district} tarafındaki işletmelere bakarken sizi gördük.`;
   }
-  return 'İşletmenizi Google Haritalar’da gördük.';
+  // Yalnızca Google'dan gelen işletmeye "Google Haritalar'da gördük" denir; diğer kaynaklarda genel ve doğru bir cümle kullanılır.
+  if (!f.source || f.source === 'google_places') return 'İşletmenizi Google Haritalar’da gördük.';
+  if (f.instagram) return 'İşletmenizi Instagram’da gördük.';
+  return 'Çevredeki işletmelere bakarken sizi gördük.';
 }
 
 export function emailFooter(settings: HunterSettings, optOutUrl: string | null) {
@@ -83,7 +88,9 @@ function ruleDraft(channel: Channel, step: number, f: MessageFacts, settings: Hu
     ? findings.length
       ? `Sitenize göz attık; ${findings.join(', bir de ')}.`
       : 'Sitenize göz attık, birkaç küçük dokunuşla daha fazla müşteri getirebileceğini düşünüyoruz.'
-    : 'Google’da sizi arayan biri şu an web sitesi bulamıyor; adres, saat ve iletişim bilgisini tek yerde görmeden başka yere geçebiliyor.';
+    : f.source && f.source !== 'google_places'
+      ? 'Sizi internette aradığımızda bir web sitesine ulaşamadık; adres, saat ve iletişim bilgisini tek yerde göremeyen biri başka yere geçebiliyor.'
+      : 'Google’da sizi arayan biri şu an web sitesi bulamıyor; adres, saat ve iletişim bilgisini tek yerde görmeden başka yere geçebiliyor.';
 
   if (channel === 'instagram') {
     if (step === 1) {
@@ -180,15 +187,19 @@ Gerçekler (JSON): ${JSON.stringify(facts)}
 Taslak (bunu daha doğal ve kişisel hale getir): ${JSON.stringify(draft)}
 Yanıtı yalnızca şu JSON biçiminde ver: {"subject": string|null, "body": string}`;
 
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 700, responseMimeType: 'application/json' },
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
+  const ask = (name: string) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 700, responseMimeType: 'application/json' },
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+  let response = await ask(model);
+  // Model adı değişmiş ya da kaldırılmışsa ücretsiz katmandaki eski hafif modele düşülür.
+  if (response.status === 404 && model !== 'gemini-2.5-flash-lite') response = await ask('gemini-2.5-flash-lite');
   const data = (await response.json().catch(() => null)) as any;
   if (!response.ok) {
     throw new Error(data?.error?.message ? String(data.error.message).slice(0, 200) : `Gemini hatası (${response.status})`);

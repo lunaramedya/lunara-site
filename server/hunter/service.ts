@@ -6,6 +6,8 @@ import { collectDemoAssets, type DemoAssets } from './assets.js';
 import { defaultDemoConfig, type DemoConfig, type DemoFamily } from './demo.js';
 import { cleanHandle, fetchInstagramStats, isInstagramConfigured, type InstagramStats } from './instagram.js';
 import { buildDraft, isAiConfigured } from './messages.js';
+import { isBotAgent, notifyTeam } from './notify.js';
+import { guessSector } from './sectors.js';
 import { getPlaceDetails, isPlacesConfigured, searchPlaces, type PlaceDetails, type PlaceResult } from './places.js';
 import { countUsage, ensureHunterSchema } from './schema.js';
 import { searchOsm, type OsmPlace } from './osm.js';
@@ -90,6 +92,7 @@ const UNDO_LABELS: Record<string, string> = {
   gonderildi: 'Gönderildi işareti',
   sonuc: 'Mesaj sonucu',
   yeniye_don: 'Yeni’ye döndürme',
+  toplu_asama: 'Toplu aşama değişikliği',
 };
 
 async function isSuppressed(env: EnvSource, b: Row) {
@@ -169,6 +172,243 @@ async function upsertPlace(env: EnvSource, p: PlaceResult | OsmPlace | OvertureP
     ],
   );
   return { id: Number(rows[0].id), inserted: Boolean(rows[0].inserted) };
+}
+
+
+// ---- Çift kayıtlar ----
+const MERGE_COLUMNS = ['phone', 'website', 'instagram', 'email', 'rating', 'review_count', 'google_maps_uri', 'category', 'address', 'district', 'details', 'audit', 'audited_at', 'ig_stats', 'contacts', 'next_follow_up', 'stage'];
+const JSONB_COLUMNS = new Set(['details', 'audit', 'ig_stats', 'contacts']);
+const GENERIC_HOSTS = /(^|\.)(instagram|facebook|linktr|linktree|google|wa|whatsapp|tiktok|youtube|twitter|x|yandex|bit|yemeksepeti|getir|trendyol|hepsiburada|sahibinden|wixsite|blogspot)\.[a-z.]+$|business\.site$/;
+
+const TR_MAP: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+
+function normName(name: string) {
+  return String(name ?? '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[çğıöşüâîû]/g, (c) => TR_MAP[c] ?? c)
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' ve ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function phoneKey(phone: unknown) {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length < 10) return null;
+  const key = digits.slice(-10);
+  // 444 ve 0850 numaraları çağrı merkezidir, birçok şube paylaşır.
+  return /^(444|850)/.test(key) || /^444/.test(digits) ? null : key;
+}
+
+function hostKey(website: unknown) {
+  if (!website) return null;
+  try {
+    const host = new URL(String(website)).hostname.replace(/^www\./, '').toLowerCase();
+    return GENERIC_HOSTS.test(host) ? null : host;
+  } catch {
+    return null;
+  }
+}
+
+function hasCoords(r: Row) {
+  return r.lat !== null && r.lat !== undefined && r.lng !== null && r.lng !== undefined;
+}
+
+function distanceM(a: Row, b: Row) {
+  if (!hasCoords(a) || !hasCoords(b)) return Infinity;
+  const toRad = (d: number) => (Number(d) * Math.PI) / 180;
+  const dLat = toRad(Number(b.lat) - Number(a.lat));
+  const dLng = toRad(Number(b.lng) - Number(a.lng));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** İki kaydın aynı işletme olup olmadığını söyler; aynıysa nedenini döner. */
+function sameBusiness(a: Row, b: Row): string | null {
+  const d = distanceM(a, b);
+  const pa = phoneKey(a.phone);
+  // Zincir işletmelerin şubeleri aynı çağrı merkezi numarasını ve aynı siteyi paylaşabilir; bu yüzden yakınlık da aranır.
+  if (pa && pa === phoneKey(b.phone) && d <= 300) return 'Aynı telefon';
+  const ha = hostKey(a.website);
+  if (ha && ha === hostKey(b.website) && d <= 300) return 'Aynı web sitesi';
+  const na = normName(a.name);
+  const nb = normName(b.name);
+  if (!na || !nb) return null;
+  if (na === nb && (d <= 250 || (d === Infinity && a.district && a.district === b.district))) return 'Aynı ad, aynı yer';
+  const ta = na.split(' ').filter((w) => w.length >= 3);
+  const tb = nb.split(' ').filter((w) => w.length >= 3);
+  const [small, big] = ta.length <= tb.length ? [ta, new Set(tb)] : [tb, new Set(ta)];
+  if (small.length && small.some((w) => w.length >= 4) && small.every((w) => big.has(w)) && d <= 80) return 'Benzer ad, aynı adres';
+  return null;
+}
+
+const SOURCE_RANK: Record<string, number> = { google_places: 3, manuel: 2, overture: 1, osm: 0 };
+
+/** Birleştirmede hangi kaydın tutulacağı: ret listesindeki, sonra ilerlemiş olan (mesaj, demo, aşama), sonra zengin kaynak, sonra en eski. */
+function keepRank(r: Row) {
+  return [r.opted_out ? 1 : 0, Number(r.outreach_count ?? 0) > 0 ? 1 : 0, r.demo_token ? 1 : 0, STAGES.indexOf(r.stage), SOURCE_RANK[r.source] ?? 0, -new Date(r.created_at).getTime()];
+}
+
+function betterKeep(a: Row, b: Row) {
+  const ra = keepRank(a);
+  const rb = keepRank(b);
+  for (let i = 0; i < ra.length; i += 1) if (ra[i] !== rb[i]) return ra[i] > rb[i] ? a : b;
+  return a;
+}
+
+function findDuplicateGroups(rows: Row[]) {
+  const parent = new Map<number, number>();
+  const reasons = new Map<string, string>();
+  const find = (x: number): number => {
+    let root = x;
+    while ((parent.get(root) ?? root) !== root) root = parent.get(root)!;
+    parent.set(x, root);
+    return root;
+  };
+  const byKey = new Map<string, Row[]>();
+  const push = (key: string | null, r: Row) => {
+    if (!key) return;
+    const list = byKey.get(key) ?? [];
+    list.push(r);
+    byKey.set(key, list);
+  };
+  for (const r of rows) {
+    const p = phoneKey(r.phone);
+    if (p) push(`t:${p}`, r);
+    const h = hostKey(r.website);
+    if (h) push(`w:${h}`, r);
+    if (hasCoords(r)) {
+      // ~300 m'lik kareler: yakındaki adayları hızlı bulmak için
+      push(`g:${Math.floor(Number(r.lat) / 0.003)}:${Math.floor(Number(r.lng) / 0.003)}`, r);
+    } else if (r.district) {
+      push(`n:${normName(r.name)}:${r.district}`, r);
+    }
+  }
+  const checked = new Set<string>();
+  const compare = (a: Row, b: Row) => {
+    const ia = Number(a.id);
+    const ib = Number(b.id);
+    if (ia === ib) return;
+    const k = ia < ib ? `${ia}-${ib}` : `${ib}-${ia}`;
+    if (checked.has(k)) return;
+    checked.add(k);
+    const reason = sameBusiness(a, b);
+    if (!reason) return;
+    const ra = find(ia);
+    const rb = find(ib);
+    if (!parent.has(ra)) parent.set(ra, ra);
+    if (ra !== rb) parent.set(rb, ra);
+    reasons.set(k, reason);
+  };
+  for (const [key, list] of byKey) {
+    if (key.startsWith('g:')) {
+      const [, gx, gy] = key.split(':').map(Number);
+      for (let dx = -1; dx <= 1; dx += 1)
+        for (let dy = -1; dy <= 1; dy += 1) {
+          const other = byKey.get(`g:${gx + dx}:${gy + dy}`);
+          if (other) for (const a of list) for (const b of other) compare(a, b);
+        }
+    } else if (list.length < 40) {
+      for (let i = 0; i < list.length; i += 1) for (let j = i + 1; j < list.length; j += 1) compare(list[i], list[j]);
+    }
+  }
+  const groups = new Map<number, Row[]>();
+  for (const r of rows) {
+    if (!parent.has(Number(r.id))) continue;
+    const root = find(Number(r.id));
+    const list = groups.get(root) ?? [];
+    list.push(r);
+    groups.set(root, list);
+  }
+  return [...groups.values()]
+    .filter((members) => members.length > 1)
+    .map((members) => {
+      const keep = members.reduce((best, r) => betterKeep(best, r));
+      const ids = members.map((m) => Number(m.id)).sort((a, b) => a - b);
+      let reason = 'Benzer kayıt';
+      for (let i = 0; i < ids.length && reason === 'Benzer kayıt'; i += 1)
+        for (let j = i + 1; j < ids.length; j += 1) {
+          const r = reasons.get(`${ids[i]}-${ids[j]}`);
+          if (r) {
+            reason = r;
+            break;
+          }
+        }
+      return { reason, suggestedKeep: Number(keep.id), members };
+    })
+    .sort((a, b) => b.members.length - a.members.length);
+}
+
+/** Kopyayı tutulan kayda katar: eksik bilgileri doldurur, mesajları taşır, kopyayı gizler. Hiçbir kayıt silinmez; geri alınabilir. */
+async function mergePair(env: EnvSource, keepId: number, dropId: number, auto: boolean) {
+  const keep = await getBusiness(env, keepId);
+  const drop = await getBusiness(env, dropId);
+  if (keep.merged_into || drop.merged_into) return false;
+  if (drop.opted_out && !keep.opted_out) {
+    throw new Error(`${drop.name} ret listesinde. Birleştirmek için tutulacak kayıt olarak onu seçin.`);
+  }
+  const changes: Row = {};
+  for (const col of MERGE_COLUMNS) {
+    if (col === 'stage') {
+      const ks = STAGES.indexOf(keep.stage);
+      const ds = STAGES.indexOf(drop.stage);
+      if (ds > ks && !['kaybedildi', 'ret'].includes(drop.stage) && !keep.opted_out) changes.stage = drop.stage;
+      continue;
+    }
+    if ((keep[col] === null || keep[col] === undefined) && drop[col] !== null && drop[col] !== undefined) changes[col] = drop[col];
+  }
+  const before: Row = {};
+  for (const k of Object.keys(changes)) before[k] = keep[k] ?? null;
+  const keys = Object.keys(changes);
+  if (keys.length) {
+    const sets = keys.map((k, i) => `${k} = $${i + 2}${JSONB_COLUMNS.has(k) ? '::jsonb' : ''}`).join(', ');
+    await runQuery(env, `UPDATE hunter_businesses SET ${sets}, updated_at = NOW() WHERE id = $1`, [
+      keepId,
+      ...keys.map((k) => (JSONB_COLUMNS.has(k) ? JSON.stringify(changes[k]) : changes[k])),
+    ]);
+  }
+  const moved = await runQuery(env, 'UPDATE hunter_outreach SET business_id = $1 WHERE business_id = $2 RETURNING id', [keepId, dropId]);
+  await runQuery(env, 'UPDATE hunter_businesses SET merged_into = $2, updated_at = NOW() WHERE id = $1', [dropId, keepId]);
+  await runQuery(env, 'INSERT INTO hunter_merges (keep_id, drop_id, keep_before, moved, auto) VALUES ($1, $2, $3::jsonb, $4::jsonb, $5)', [
+    keepId,
+    dropId,
+    JSON.stringify(before),
+    JSON.stringify({ outreach: moved.map((m) => Number(m.id)) }),
+    auto,
+  ]);
+  await rescore(env, keepId);
+  await logActivity(env, keepId, 'birlestirildi', { kopya: dropId, kopya_kaynak: drop.source, otomatik: auto });
+  return true;
+}
+
+/** Yeni eklenen kaydın yakınında aynı işletme varsa onu otomatik birleştirir (eski kayıt tutulur). */
+async function autoMergeNew(env: EnvSource, newId: number) {
+  const fresh = await getBusiness(env, newId);
+  const params: unknown[] = [newId];
+  let near = 'FALSE';
+  if (hasCoords(fresh)) {
+    params.push(Number(fresh.lat), Number(fresh.lng));
+    near = '(lat BETWEEN $2::float8 - 0.004 AND $2::float8 + 0.004 AND lng BETWEEN $3::float8 - 0.005 AND $3::float8 + 0.005)';
+  }
+  const phone = phoneKey(fresh.phone);
+  let phoneSql = 'FALSE';
+  if (phone) {
+    params.push(`%${phone}`);
+    phoneSql = `regexp_replace(COALESCE(phone, ''), '[^0-9]', '', 'g') LIKE $${params.length}`;
+  }
+  if (near === 'FALSE' && phoneSql === 'FALSE') return false;
+  const candidates = await runQuery(
+    env,
+    `SELECT id, name, lat, lng, phone, website, district, source, stage, demo_token, opted_out, created_at,
+            (SELECT COUNT(*)::int FROM hunter_outreach o WHERE o.business_id = b.id) AS outreach_count
+       FROM hunter_businesses b WHERE id <> $1 AND merged_into IS NULL AND (${near} OR ${phoneSql}) LIMIT 80`,
+    params,
+  );
+  const matches = candidates.filter((c) => sameBusiness(fresh, c));
+  if (!matches.length) return false;
+  const keep = matches.reduce((best, r) => betterKeep(best, r));
+  return mergePair(env, Number(keep.id), newId, true);
 }
 
 export const actions = {
@@ -278,18 +518,35 @@ export const actions = {
     );
     const searchId = Number(searchRows[0].id);
     let added = 0;
+    let merged = 0;
     const ids: number[] = [];
     for (const place of results) {
       const r = await upsertPlace(env, place, searchId);
       ids.push(r.id);
       if (r.inserted) {
-        added += 1;
         await rescore(env, r.id, settings);
+        // Aynı işletme başka kaynaktan zaten varsa yeni kayıt ona katılır (geri alınabilir).
+        if (await autoMergeNew(env, r.id).catch(() => false)) {
+          merged += 1;
+          continue;
+        }
+        added += 1;
       }
     }
     await runQuery(env, 'UPDATE hunter_searches SET added = $2 WHERE id = $1', [searchId, added]);
-    await logActivity(env, null, 'arama', { query, found: results.length, added, kaynak: source });
-    return { found: results.length, added, ids, searchId, source, note };
+    await logActivity(env, null, 'arama', { query, found: results.length, added, birlestirilen: merged, kaynak: source });
+    if (merged) note = [note, `${merged} işletme zaten listede olduğu için mevcut kayıtla birleştirildi.`].filter(Boolean).join(' ');
+    // Sitesi olup henüz incelenmemişler: panel bunları aşamalarını değiştirmeden arka arkaya inceler.
+    const auditIds = ids.length
+      ? (
+          await runQuery(
+            env,
+            `SELECT id FROM hunter_businesses WHERE id = ANY($1::bigint[]) AND website IS NOT NULL AND audited_at IS NULL AND merged_into IS NULL AND opted_out = false`,
+            [ids],
+          )
+        ).map((r) => Number(r.id))
+      : [];
+    return { found: results.length, added, merged, ids, auditIds, searchId, source, note };
   },
 
   async add(env: EnvSource, body: Row) {
@@ -323,6 +580,7 @@ export const actions = {
     if (q.get('website') === 'var') where.push('website IS NOT NULL');
     if (q.get('followUp') === 'bugun') where.push(`next_follow_up <= (NOW() AT TIME ZONE 'Europe/Istanbul')::date`);
     if (q.get('hideClosed') !== '0') where.push(`stage NOT IN ('kaybedildi','ret')`);
+    where.push('merged_into IS NULL');
     const sorts: Record<string, string> = {
       skor: 'score DESC NULLS LAST, review_count DESC NULLS LAST',
       yeni: 'created_at DESC',
@@ -406,13 +664,16 @@ export const actions = {
     const settings = await getHunterSettings(env);
     const ids: number[] = (Array.isArray(body.ids) ? body.ids : [body.id]).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 8);
     const batchId = batchIdFrom(body.batchId);
+    // Otomatik incelemede aşama değişmez; yalnızca site, Instagram ve e-posta bilgisi toplanır.
+    const keepStage = body.keepStage === true;
+    const stageSql = keepStage ? 'stage' : "CASE WHEN stage = 'yeni' THEN 'incelendi' ELSE stage END";
     let moved = 0;
     const results: Row[] = [];
     for (const id of ids) {
       const b = await getBusiness(env, id);
-      if (b.stage === 'yeni' && (await recordStage(env, batchId, 'inceleme', id, 'yeni', 'incelendi'))) moved += 1;
+      if (!keepStage && b.stage === 'yeni' && (await recordStage(env, batchId, 'inceleme', id, 'yeni', 'incelendi'))) moved += 1;
       if (!b.website) {
-        await runQuery(env, `UPDATE hunter_businesses SET audited_at = NOW(), audit = NULL, stage = CASE WHEN stage = 'yeni' THEN 'incelendi' ELSE stage END WHERE id = $1`, [id]);
+        await runQuery(env, `UPDATE hunter_businesses SET audited_at = NOW(), audit = NULL, stage = ${stageSql} WHERE id = $1`, [id]);
         await rescore(env, id, settings);
         await logActivity(env, id, 'site_incelendi', { site: false });
         results.push({ id, ok: true, website: false });
@@ -425,7 +686,7 @@ export const actions = {
       await runQuery(
         env,
         `UPDATE hunter_businesses SET audit = $2::jsonb, audited_at = NOW(), email = $3, instagram = $4,
-           contacts = $5::jsonb, stage = CASE WHEN stage = 'yeni' THEN 'incelendi' ELSE stage END, updated_at = NOW() WHERE id = $1`,
+           contacts = $5::jsonb, stage = ${stageSql}, updated_at = NOW() WHERE id = $1`,
         [id, JSON.stringify(audit), email, instagram, JSON.stringify({ emails: audit.emails, phones: audit.phones, socials: audit.socials })],
       );
       await rescore(env, id, settings);
@@ -554,8 +815,14 @@ export const actions = {
     if (channel === 'instagram' && !b.instagram) throw new Error('Bu işletmenin Instagram hesabı yok.');
     const step = Math.min(Math.max(asInt(body.step, 1) ?? 1, 1), 3);
     const base = publicBase(settings);
-    if (body.useAi) {
-      await countUsage(env, 'ai_taslak', 1, settings.ai.dailyLimit);
+    // Yapay zekâ: istenmediyse ya da anahtar yoksa sessizce kural tabanlı taslağa düşer; günlük sınır dolarsa da öyle.
+    let useAi = body.useAi === undefined ? settings.ai.enabled && isAiConfigured(env) : Boolean(body.useAi);
+    if (useAi && isAiConfigured(env) && channel !== 'yuz_yuze') {
+      try {
+        await countUsage(env, 'ai_taslak', 1, settings.ai.dailyLimit);
+      } catch {
+        useAi = false;
+      }
     }
     const details = b.details as PlaceDetails | null;
     const best = details?.reviews?.find((r) => r.rating >= 5 && r.text.length > 40)?.text ?? null;
@@ -563,8 +830,9 @@ export const actions = {
       channel,
       step,
       settings,
-      useAi: Boolean(body.useAi),
+      useAi,
       facts: {
+        source: b.source ?? null,
         businessName: b.name,
         category: b.category,
         district: b.district,
@@ -666,6 +934,17 @@ export const actions = {
       );
       if (updated.length) {
         restored += 1;
+        if (r.action === 'gonderildi') {
+          // "Gönderdim" yanlışlıkla basıldıysa mesaj da taslağa döner, takip tarihi kalkar.
+          await runQuery(
+            env,
+            `UPDATE hunter_outreach SET status = 'taslak', sent_at = NULL WHERE id = (
+               SELECT id FROM hunter_outreach WHERE business_id = $1 AND status = 'gonderildi' AND sent_at >= $2::timestamptz - interval '10 seconds'
+               ORDER BY sent_at DESC LIMIT 1)`,
+            [r.business_id, r.created_at],
+          );
+          await runQuery(env, 'UPDATE hunter_businesses SET next_follow_up = NULL WHERE id = $1', [r.business_id]);
+        }
         await logActivity(env, Number(r.business_id), 'geri_alindi', { islem: r.action, eski: r.from_stage, yeni: r.to_stage });
       } else {
         skipped += 1;
@@ -698,7 +977,7 @@ export const actions = {
       env,
       `SELECT b.id, b.name, b.category, b.district, b.website, b.audited_at
          FROM hunter_businesses b
-        WHERE b.stage = 'incelendi' AND b.audited_at IS NOT NULL AND b.demo_token IS NULL AND b.opted_out = false
+        WHERE b.stage = 'incelendi' AND b.audited_at IS NOT NULL AND b.demo_token IS NULL AND b.opted_out = false AND b.merged_into IS NULL
           AND NOT EXISTS (SELECT 1 FROM hunter_outreach o WHERE o.business_id = b.id)
           AND NOT EXISTS (SELECT 1 FROM hunter_stage_changes c WHERE c.business_id = b.id)
           AND NOT EXISTS (SELECT 1 FROM hunter_activity a WHERE a.business_id = b.id AND a.kind = 'guncellendi' AND a.detail -> 'alanlar' @> '["stage"]'::jsonb)
@@ -721,6 +1000,241 @@ export const actions = {
       restored += 1;
     }
     return { restored, undo: restored ? { batchId, count: restored } : null };
+  },
+
+  /** Günün listesi: mesaj atılacak en iyi işletmeler ve takip günü gelenler, hazır taslaklarıyla. */
+  async today(env: EnvSource, q: URLSearchParams) {
+    const settings = await getHunterSettings(env);
+    const base = publicBase(settings);
+    const todaySql = `(NOW() AT TIME ZONE 'Europe/Istanbul')::date`;
+    const size = Math.min(Math.max(asInt(q.get('limit'), settings.outreach.dailyTarget) ?? 30, 5), 100);
+    const sent = await runQuery(env, `SELECT COUNT(*)::int AS n FROM hunter_outreach WHERE status = 'gonderildi' AND (sent_at AT TIME ZONE 'Europe/Istanbul')::date = ${todaySql}`);
+    const cols = `b.id, b.name, b.category, b.district, b.website, b.instagram, b.email, b.phone, b.rating, b.review_count, b.score, b.channel, b.stage,
+      b.audited_at, b.demo_token, b.demo_views, b.demo_last_viewed_at, b.next_follow_up, b.source,
+      (SELECT COUNT(*)::int FROM hunter_outreach o WHERE o.business_id = b.id AND o.status = 'gonderildi') AS sent_count,
+      (SELECT row_to_json(d) FROM (SELECT o.id, o.channel, o.step, o.subject, o.body, o.created_at FROM hunter_outreach o
+         WHERE o.business_id = b.id AND o.status = 'taslak' ORDER BY o.created_at DESC LIMIT 1) d) AS draft`;
+    const notSuppressed = `b.opted_out = false AND b.merged_into IS NULL AND NOT EXISTS (
+      SELECT 1 FROM hunter_suppression s WHERE s.business_id = b.id OR (b.place_id IS NOT NULL AND s.place_id = b.place_id)
+        OR (b.email IS NOT NULL AND lower(s.email) = lower(b.email)) OR (b.instagram IS NOT NULL AND lower(s.instagram) = lower(b.instagram)))`;
+    const [fresh, follow] = await Promise.all([
+      runQuery(
+        env,
+        `SELECT ${cols} FROM hunter_businesses b
+          WHERE ${notSuppressed} AND b.stage IN ('yeni','incelendi','demo_hazir')
+            AND NOT EXISTS (SELECT 1 FROM hunter_outreach o WHERE o.business_id = b.id AND o.status = 'gonderildi')
+            AND (b.instagram IS NOT NULL OR b.email IS NOT NULL OR (b.website IS NOT NULL AND b.audited_at IS NULL))
+          ORDER BY (b.demo_token IS NOT NULL) DESC, b.score DESC NULLS LAST, b.review_count DESC NULLS LAST LIMIT ${size}`,
+      ),
+      runQuery(
+        env,
+        `SELECT ${cols} FROM hunter_businesses b
+          WHERE ${notSuppressed} AND b.stage = 'iletildi' AND b.next_follow_up <= ${todaySql}
+          ORDER BY b.next_follow_up ASC LIMIT 50`,
+      ),
+    ]);
+    const shape = (r: Row) => ({
+      ...r,
+      demoUrl: r.demo_token ? `${base}/d/${r.demo_token}` : null,
+      nextStep: Math.min(Number(r.sent_count ?? 0) + 1, 3),
+    });
+    return {
+      dailyTarget: settings.outreach.dailyTarget,
+      sentToday: Number(sent[0]?.n ?? 0),
+      aiReady: settings.ai.enabled && isAiConfigured(env),
+      items: fresh.map(shape),
+      followUps: follow.map(shape),
+    };
+  },
+
+  /**
+   * Bir işletmeyi mesaja hazırlar: gerekirse siteyi inceler, demoyu kurar ve sıradaki mesajın taslağını yazar.
+   * Hiçbir mesaj gönderilmez. Aşama değişiklikleri aynı "geri al" kaydına yazılır.
+   */
+  async prepare(env: EnvSource, body: Row) {
+    const id = asInt(body.id);
+    if (!id) throw new Error('id zorunlu');
+    const batchId = batchIdFrom(body.batchId);
+    let b = await getBusiness(env, id);
+    if (await isSuppressed(env, b)) throw new Error(`${b.name} ret listesinde; hazırlanmadı.`);
+    const done: string[] = [];
+    let undoCount = 0;
+    if (b.website && !b.audited_at) {
+      try {
+        const r = await actions.audit(env, { ids: [id], batchId });
+        undoCount += r.undo?.count ?? 0;
+        done.push('site incelendi');
+      } catch {
+        done.push('site incelenemedi');
+      }
+      b = await getBusiness(env, id);
+    }
+    if (!b.demo_token && body.demo !== false) {
+      const r = await actions.demo(env, { id, batchId });
+      undoCount += r.undo?.count ?? 0;
+      done.push('demo hazır');
+      b = await getBusiness(env, id);
+    }
+    const sentRows = await runQuery(env, `SELECT COUNT(*)::int AS n FROM hunter_outreach WHERE business_id = $1 AND status = 'gonderildi'`, [id]);
+    const step = Math.min(Number(sentRows[0]?.n ?? 0) + 1, 3);
+    const existing = await runQuery(env, `SELECT * FROM hunter_outreach WHERE business_id = $1 AND status = 'taslak' AND step = $2 ORDER BY created_at DESC LIMIT 1`, [id, step]);
+    let outreach = existing[0] ?? null;
+    let warnings: string[] = [];
+    if (!outreach && body.draft !== false) {
+      const channel = b.channel === 'email' && !b.email ? (b.instagram ? 'instagram' : 'yuz_yuze') : b.channel === 'instagram' && !b.instagram ? (b.email ? 'email' : 'yuz_yuze') : (b.channel ?? (b.instagram ? 'instagram' : b.email ? 'email' : 'yuz_yuze'));
+      const r = await actions.draft(env, { id, channel, step });
+      outreach = r.outreach;
+      warnings = r.warnings.filter((w: string) => !w.startsWith('Demo site henüz yok'));
+      done.push(step > 1 ? `${step}. mesaj taslağı yazıldı` : 'mesaj taslağı yazıldı');
+    }
+    const settings = await getHunterSettings(env);
+    return {
+      id,
+      name: b.name,
+      done,
+      warnings,
+      outreach,
+      demoUrl: b.demo_token ? `${publicBase(settings)}/d/${b.demo_token}` : null,
+      undo: undoCount ? { batchId, count: undoCount } : null,
+    };
+  },
+
+  /** Seçilen işletmelerin aşamasını topluca değiştirir; geri alınabilir. */
+  async bulkStage(env: EnvSource, body: Row) {
+    const stage = String(body.stage ?? '');
+    if (!STAGES.includes(stage as (typeof STAGES)[number]) || stage === 'ret') throw new Error('Geçersiz aşama (ret için ret listesini kullanın)');
+    const ids: number[] = (Array.isArray(body.ids) ? body.ids : []).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v)).slice(0, 300);
+    if (!ids.length) throw new Error('İşletme seçin');
+    const batchId = batchIdFrom(body.batchId);
+    let changed = 0;
+    for (const id of ids) {
+      const rows = await runQuery(env, 'SELECT stage FROM hunter_businesses WHERE id = $1 AND opted_out = false', [id]);
+      const from = rows[0]?.stage as string | undefined;
+      if (!from || from === stage) continue;
+      await runQuery(env, 'UPDATE hunter_businesses SET stage = $2, updated_at = NOW() WHERE id = $1', [id, stage]);
+      await recordStage(env, batchId, 'toplu_asama', id, from, stage);
+      await logActivity(env, id, 'guncellendi', { alanlar: ['stage'], toplu: true });
+      changed += 1;
+    }
+    return { changed, undo: changed ? { batchId, count: changed } : null };
+  },
+
+  /** Sitesi olup henüz incelenmemiş işletmeler (otomatik inceleme sırası). */
+  async pendingAudits(env: EnvSource, q: URLSearchParams) {
+    const limit = Math.min(Math.max(asInt(q.get('limit'), 200) ?? 200, 1), 500);
+    const rows = await runQuery(
+      env,
+      `SELECT id FROM hunter_businesses WHERE website IS NOT NULL AND audited_at IS NULL AND opted_out = false AND merged_into IS NULL
+         AND stage NOT IN ('kaybedildi','ret') ORDER BY score DESC NULLS LAST LIMIT ${limit}`,
+    );
+    const total = await runQuery(env, `SELECT COUNT(*)::int AS n FROM hunter_businesses WHERE website IS NOT NULL AND audited_at IS NULL AND opted_out = false AND merged_into IS NULL AND stage NOT IN ('kaybedildi','ret')`);
+    return { ids: rows.map((r) => Number(r.id)), total: Number(total[0]?.n ?? 0) };
+  },
+
+  /** Demoyu açan ama henüz "gördüm" denmemiş işletmeler. */
+  async demoAlerts(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT id, name, category, district, phone, instagram, stage, demo_views, demo_alert_at FROM hunter_businesses
+        WHERE demo_alert_seen = false AND merged_into IS NULL ORDER BY demo_alert_at DESC LIMIT 30`,
+    );
+    return { items: rows };
+  },
+
+  async demoAlertSeen(env: EnvSource, body: Row) {
+    const id = asInt(body.id);
+    if (id) await runQuery(env, 'UPDATE hunter_businesses SET demo_alert_seen = true WHERE id = $1', [id]);
+    else if (body.all) await runQuery(env, 'UPDATE hunter_businesses SET demo_alert_seen = true WHERE demo_alert_seen = false');
+    return { ok: true };
+  },
+
+  /** Hangi sektör ve semtte mesajlar işe yarıyor: ilk mesajlara göre yanıt, görüşme ve kazanılan oranları. */
+  async report(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT o.channel, o.outcome, b.category, b.types, b.district, b.demo_views
+         FROM hunter_outreach o JOIN hunter_businesses b ON b.id = o.business_id
+        WHERE o.status = 'gonderildi' AND o.step = 1`,
+    );
+    type Agg = { key: string; gonderilen: number; yanit: number; gorusme: number; kazanilan: number; demoAcan: number };
+    const groups = { sektor: new Map<string, Agg>(), semt: new Map<string, Agg>(), kanal: new Map<string, Agg>() };
+    const bump = (map: Map<string, Agg>, key: string, r: Row) => {
+      const a = map.get(key) ?? { key, gonderilen: 0, yanit: 0, gorusme: 0, kazanilan: 0, demoAcan: 0 };
+      a.gonderilen += 1;
+      if (['yanit', 'olumsuz', 'gorusme', 'kazanildi', 'ret'].includes(r.outcome)) a.yanit += 1;
+      if (['gorusme', 'kazanildi'].includes(r.outcome)) a.gorusme += 1;
+      if (r.outcome === 'kazanildi') a.kazanilan += 1;
+      if (Number(r.demo_views ?? 0) > 0) a.demoAcan += 1;
+      map.set(key, a);
+    };
+    const channelNames: Record<string, string> = { instagram: 'Instagram DM', email: 'E-posta', yuz_yuze: 'Yüz yüze' };
+    for (const r of rows) {
+      bump(groups.sektor, guessSector(r.category, Array.isArray(r.types) ? r.types : []).label, r);
+      bump(groups.semt, r.district || 'Belirsiz', r);
+      bump(groups.kanal, channelNames[r.channel] ?? r.channel, r);
+    }
+    const out = (m: Map<string, Agg>) => [...m.values()].sort((a, b) => b.gonderilen - a.gonderilen).slice(0, 15);
+    return { total: rows.length, sektor: out(groups.sektor), semt: out(groups.semt), kanal: out(groups.kanal) };
+  },
+
+  /** Aynı işletmenin farklı kaynaklardan gelen kopyaları (ad + yakın konum, aynı telefon ya da aynı site). */
+  async duplicates(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT id, name, category, district, address, phone, website, instagram, email, lat, lng, source, stage, demo_token, opted_out, created_at,
+              (SELECT COUNT(*)::int FROM hunter_outreach o WHERE o.business_id = b.id) AS outreach_count
+         FROM hunter_businesses b WHERE merged_into IS NULL`,
+    );
+    return { groups: findDuplicateGroups(rows).slice(0, 100) };
+  },
+
+  /** Kopyaları tek kayıtta birleştirir. Hiçbir kayıt silinmez; kopya gizlenir ve işlem geri alınabilir. */
+  async merge(env: EnvSource, body: Row) {
+    const keepId = asInt(body.keepId);
+    const dropIds: number[] = (Array.isArray(body.dropIds) ? body.dropIds : []).map((v: unknown) => asInt(v)).filter((v: number | null): v is number => Boolean(v) && v !== keepId).slice(0, 10);
+    if (!keepId || !dropIds.length) throw new Error('Tutulacak kaydı ve birleştirilecekleri seçin');
+    let merged = 0;
+    for (const dropId of dropIds) {
+      if (await mergePair(env, keepId, dropId, false)) merged += 1;
+    }
+    return { merged };
+  },
+
+  /** Son birleştirmeler (geri almak için). */
+  async recentMerges(env: EnvSource) {
+    const rows = await runQuery(
+      env,
+      `SELECT m.id, m.keep_id, m.drop_id, m.auto, m.created_at, m.undone_at, k.name AS keep_name, d.name AS drop_name, d.source AS drop_source, k.source AS keep_source
+         FROM hunter_merges m JOIN hunter_businesses k ON k.id = m.keep_id JOIN hunter_businesses d ON d.id = m.drop_id
+        WHERE m.created_at > NOW() - interval '30 days' ORDER BY m.created_at DESC LIMIT 50`,
+    );
+    return { items: rows };
+  },
+
+  async unmerge(env: EnvSource, body: Row) {
+    const mergeId = asInt(body.id);
+    if (!mergeId) throw new Error('Birleştirme bulunamadı');
+    const rows = await runQuery(env, 'SELECT * FROM hunter_merges WHERE id = $1 AND undone_at IS NULL', [mergeId]);
+    const m = rows[0];
+    if (!m) throw new Error('Bu birleştirme zaten geri alınmış');
+    const before = (m.keep_before ?? {}) as Row;
+    const keys = Object.keys(before).filter((k) => MERGE_COLUMNS.includes(k));
+    if (keys.length) {
+      const sets = keys.map((k, i) => `${k} = $${i + 2}${JSONB_COLUMNS.has(k) ? '::jsonb' : ''}`).join(', ');
+      await runQuery(env, `UPDATE hunter_businesses SET ${sets}, updated_at = NOW() WHERE id = $1`, [
+        m.keep_id,
+        ...keys.map((k) => (JSONB_COLUMNS.has(k) && before[k] !== null ? JSON.stringify(before[k]) : before[k])),
+      ]);
+    }
+    const moved = (m.moved ?? {}) as { outreach?: number[] };
+    if (moved.outreach?.length) {
+      await runQuery(env, 'UPDATE hunter_outreach SET business_id = $1 WHERE id = ANY($2::bigint[])', [m.drop_id, moved.outreach]);
+    }
+    await runQuery(env, 'UPDATE hunter_businesses SET merged_into = NULL, updated_at = NOW() WHERE id = $1', [m.drop_id]);
+    await runQuery(env, 'UPDATE hunter_merges SET undone_at = NOW() WHERE id = $1', [mergeId]);
+    await rescore(env, Number(m.keep_id));
+    await logActivity(env, Number(m.keep_id), 'birlestirme_geri_alindi', { kopya: Number(m.drop_id) });
+    return { ok: true };
   },
 
   async suppress(env: EnvSource, body: Row) {
@@ -759,10 +1273,10 @@ export const actions = {
     const settings = await getHunterSettings(env);
     const today = `(NOW() AT TIME ZONE 'Europe/Istanbul')::date`;
     const [stages, sentToday, sentWeek, follow, demos, channelStats, totals, recent, revenue] = await Promise.all([
-      runQuery(env, 'SELECT stage, COUNT(*)::int AS n FROM hunter_businesses GROUP BY stage'),
+      runQuery(env, 'SELECT stage, COUNT(*)::int AS n FROM hunter_businesses WHERE merged_into IS NULL GROUP BY stage'),
       runQuery(env, `SELECT channel, COUNT(*)::int AS n FROM hunter_outreach WHERE status = 'gonderildi' AND (sent_at AT TIME ZONE 'Europe/Istanbul')::date = ${today} GROUP BY channel`),
       runQuery(env, `SELECT (sent_at AT TIME ZONE 'Europe/Istanbul')::date AS day, COUNT(*)::int AS n FROM hunter_outreach WHERE status = 'gonderildi' AND sent_at > NOW() - interval '14 days' GROUP BY 1 ORDER BY 1`),
-      runQuery(env, `SELECT id, name, stage, next_follow_up FROM hunter_businesses WHERE next_follow_up <= ${today} AND stage NOT IN ('kazanildi','kaybedildi','ret') ORDER BY next_follow_up LIMIT 30`),
+      runQuery(env, `SELECT id, name, stage, next_follow_up FROM hunter_businesses WHERE merged_into IS NULL AND next_follow_up <= ${today} AND stage NOT IN ('kazanildi','kaybedildi','ret') ORDER BY next_follow_up LIMIT 30`),
       runQuery(env, `SELECT id, name, demo_views, demo_last_viewed_at FROM hunter_businesses WHERE demo_last_viewed_at > NOW() - interval '7 days' ORDER BY demo_last_viewed_at DESC LIMIT 20`),
       runQuery(
         env,
@@ -773,7 +1287,7 @@ export const actions = {
                 COUNT(*) FILTER (WHERE outcome = 'kazanildi')::int AS kazanilan
          FROM hunter_outreach WHERE status = 'gonderildi' AND step = 1 GROUP BY channel, chosen_by ORDER BY channel, chosen_by`,
       ),
-      runQuery(env, `SELECT COUNT(*)::int AS isletme, COUNT(*) FILTER (WHERE website IS NULL)::int AS sitesiz, COUNT(*) FILTER (WHERE demo_token IS NOT NULL)::int AS demolu FROM hunter_businesses`),
+      runQuery(env, `SELECT COUNT(*)::int AS isletme, COUNT(*) FILTER (WHERE website IS NULL)::int AS sitesiz, COUNT(*) FILTER (WHERE demo_token IS NOT NULL)::int AS demolu FROM hunter_businesses WHERE merged_into IS NULL`),
       runQuery(env, `SELECT a.kind, a.detail, a.created_at, b.name, b.id AS business_id FROM hunter_activity a LEFT JOIN hunter_businesses b ON b.id = a.business_id ORDER BY a.created_at DESC LIMIT 25`),
       runQuery(env, `SELECT COALESCE(SUM(setup_fee),0)::int AS kurulum, COALESCE(SUM(monthly_fee),0)::int AS aylik, COUNT(*)::int AS musteri FROM hunter_businesses WHERE stage = 'kazanildi'`),
     ]);
@@ -797,7 +1311,7 @@ export const actions = {
   },
 
   async exportCsv(env: EnvSource) {
-    const rows = await runQuery(env, 'SELECT id, name, category, district, address, phone, website, instagram, email, rating, review_count, score, channel, stage, next_follow_up, setup_fee, monthly_fee, created_at FROM hunter_businesses ORDER BY score DESC NULLS LAST');
+    const rows = await runQuery(env, 'SELECT id, name, category, district, address, phone, website, instagram, email, rating, review_count, score, channel, stage, next_follow_up, setup_fee, monthly_fee, created_at FROM hunter_businesses WHERE merged_into IS NULL ORDER BY score DESC NULLS LAST');
     const cols = rows.length ? Object.keys(rows[0]) : ['id'];
     const esc = (v: unknown) => {
       const s = v === null || v === undefined ? '' : v instanceof Date ? v.toISOString() : String(v);
@@ -812,6 +1326,37 @@ export async function prepare(env: EnvSource) {
   await ensureHunterSchema(env);
 }
 
-export async function recordDemoView(env: EnvSource, demoToken: string) {
-  await runQuery(env, 'UPDATE hunter_businesses SET demo_views = demo_views + 1, demo_last_viewed_at = NOW() WHERE demo_token = $1', [demoToken]);
+export async function recordDemoView(env: EnvSource, demoToken: string, userAgent?: string | null) {
+  if (isBotAgent(userAgent)) return;
+  // 6 saatten uzun aradan sonraki ilk açılış yeni bir uyarı sayılır.
+  const rows = await runQuery(
+    env,
+    `UPDATE hunter_businesses SET demo_views = demo_views + 1,
+       demo_alert_at = CASE WHEN demo_last_viewed_at IS NULL OR demo_last_viewed_at < NOW() - interval '6 hours' THEN NOW() ELSE demo_alert_at END,
+       demo_alert_seen = CASE WHEN demo_last_viewed_at IS NULL OR demo_last_viewed_at < NOW() - interval '6 hours' THEN false ELSE demo_alert_seen END,
+       demo_last_viewed_at = NOW()
+     WHERE demo_token = $1
+     RETURNING id, name, district, phone, instagram, demo_views, (demo_alert_at > NOW() - interval '5 seconds') AS fresh`,
+    [demoToken],
+  );
+  const b = rows[0];
+  if (!b?.fresh) return;
+  await logActivity(env, Number(b.id), 'demo_acildi', { kez: Number(b.demo_views) });
+  const settings = await getHunterSettings(env);
+  if (!settings.notify.demoViewEmail) return;
+  const base = publicBase(settings);
+  await notifyTeam(
+    env,
+    `${b.name} demosunu açtı`,
+    [
+      `${b.name}${b.district ? ` (${b.district})` : ''} hazırladığınız demo sayfayı az önce açtı. Toplam açılış: ${b.demo_views}.`,
+      b.phone ? `Telefon: ${b.phone}` : null,
+      b.instagram ? `Instagram: @${b.instagram}` : null,
+      `Panelde aç: ${base}/admin#/admin/isletmeler/${b.id}`,
+      '',
+      'Bu e-postayı Lunara paneli gönderdi. Kapatmak için panelde Ayarlar > Gönderim düzeni > "Demo açılınca e-posta at" seçeneğini kapatın.',
+    ]
+      .filter((x) => x !== null)
+      .join('\n'),
+  ).catch(() => undefined);
 }

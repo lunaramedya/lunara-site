@@ -137,6 +137,17 @@ export function BusinessDetail({ id, status, onBack, onAuthError }: { id: number
             </Select>
           </div>
         </div>
+        {b.merged_into ? (
+          <div className="mt-4">
+            <Notice tone="warn">
+              Bu kayıt başka bir kayıtla birleştirildi ve listede gizli.{' '}
+              <button className="underline" onClick={() => { window.location.hash = `#/admin/isletmeler/${b.merged_into}`; }}>
+                Ana kayda git
+              </button>
+              . Birleştirmeyi İşletmeler sayfasındaki “Çift kayıtlar” kartından geri alabilirsiniz.
+            </Notice>
+          </div>
+        ) : null}
         {data.suppressed ? (
           <div className="mt-4">
             <Notice tone="bad">Bu işletme ileti almak istemediğini bildirdi. Mesaj hazırlanmaz, gönderildi işaretlenemez.</Notice>
@@ -357,7 +368,7 @@ function DemoCard({ business: b, demoUrl, busy, run, setMessage }: { business: B
       {!b.demo_token ? (
         <>
           <p className="text-sm text-[var(--color-muted)]">
-            İşletmenin gerçek Google bilgileriyle (ad, adres, saatler, fotoğraflar, iyi yorumlar) tek sayfalık bir önizleme hazırlanır. Sayfa arama motorlarına kapalıdır ve üstünde “önizleme” yazar.
+            İşletmenin kendi logosu, sitesindeki ve Google’daki fotoğrafları, adresi, saatleri ve iyi yorumlarıyla tek sayfalık bir önizleme site hazırlanır. Kendi fotoğrafı azsa sektöre uygun temsili görsel eklenir ve altında belirtilir. Sayfa arama motorlarına kapalıdır ve üstünde “önizleme” yazar.
           </p>
           <Btn tone="primary" className="mt-3" disabled={!!busy} onClick={() => run('demo', () => api.post('demo', { id: b.id }), 'Demo hazır')}>
             <Sparkles className="h-4 w-4" /> {busy === 'demo' ? 'Hazırlanıyor…' : 'Demo oluştur'}
@@ -378,8 +389,8 @@ function DemoCard({ business: b, demoUrl, busy, run, setMessage }: { business: B
                 <Copy className="h-3.5 w-3.5" /> Linki kopyala
               </Btn>
             ) : null}
-            <Btn small disabled={!!busy} onClick={() => run('demo-refresh', () => api.post('demo', { id: b.id, refresh: true }), 'Google verisi yenilendi')}>
-              Fotoğraf/yorumları yenile
+            <Btn small disabled={!!busy} onClick={() => run('demo-refresh', () => api.post('demo', { id: b.id, refresh: true }), 'Logo, fotoğraf ve yorumlar yenilendi')}>
+              Logo/fotoğrafları yenile
             </Btn>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

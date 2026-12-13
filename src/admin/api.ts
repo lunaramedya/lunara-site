@@ -98,6 +98,7 @@ export type Business = {
   demo_views: number | null;
   demo_last_viewed_at: string | null;
   opted_out: boolean;
+  merged_into?: number | null;
   package_id: string | null;
   setup_fee: number | null;
   monthly_fee: number | null;

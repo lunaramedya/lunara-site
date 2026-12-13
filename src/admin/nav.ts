@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Building2,
+  CalendarCheck,
   CalendarClock,
   Columns3,
   Download,
@@ -20,13 +21,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type Tab = 'ozet' | 'bul' | 'isletmeler' | 'pano' | 'talepler' | 'ayarlar' | 'ret';
+export type Tab = 'ozet' | 'bugun' | 'bul' | 'isletmeler' | 'pano' | 'talepler' | 'ayarlar' | 'ret';
 
-export const TAB_IDS: Tab[] = ['ozet', 'bul', 'isletmeler', 'pano', 'talepler', 'ayarlar', 'ret'];
+export const TAB_IDS: Tab[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'talepler', 'ayarlar', 'ret'];
 
 export const TAB_TITLES: Record<Tab, { title: string; desc: string }> = {
   ozet: { title: 'Özet', desc: 'Günün durumu, satış hunisi ve takip edilecekler' },
-  bul: { title: 'Müşteri bul', desc: 'Google Haritalar’dan bölge ve sektöre göre işletme ara' },
+  bugun: { title: 'Bugünün işleri', desc: 'Bugün yazılacak işletmeler ve takip günü gelenler, taslakları hazır' },
+  bul: { title: 'Müşteri bul', desc: 'Ücretsiz harita kaynaklarından bölge ve sektöre göre işletme ara' },
   isletmeler: { title: 'İşletmeler', desc: 'Bulunan işletmeler, puanları ve aşamaları' },
   pano: { title: 'Satış panosu', desc: 'İşletmeleri aşamalarına göre sütunlarda gör ve taşı' },
   talepler: { title: 'Gelen talepler', desc: 'Site formundan ve demo sayfalarından gelenler' },
@@ -49,12 +51,15 @@ export type ToolGroup = { title: string; tools: Tool[] };
 export const TOOL_GROUPS: ToolGroup[] = [
   {
     title: 'Genel',
-    tools: [{ key: 'ozet', label: 'Özet', desc: 'Huni, takipler ve hangi kanalın işe yaradığı', icon: BarChart3, tab: 'ozet' }],
+    tools: [
+      { key: 'ozet', label: 'Özet', desc: 'Huni, takipler ve hangi kanalın işe yaradığı', icon: BarChart3, tab: 'ozet' },
+      { key: 'bugun', label: 'Bugünün işleri', desc: 'Bugün yazılacaklar ve takipler, mesajlar hazır', icon: CalendarCheck, tab: 'bugun' },
+    ],
   },
   {
     title: 'Müşteri bulma',
     tools: [
-      { key: 'bul', label: 'Müşteri bul', desc: 'Bölge ve sektörle Google’da işletme ara', icon: Search, tab: 'bul' },
+      { key: 'bul', label: 'Müşteri bul', desc: 'Bölge ve sektörle işletme ara', icon: Search, tab: 'bul' },
       { key: 'elle', label: 'Elle işletme ekle', desc: 'Tanıdığın bir işletmeyi listeye kendin ekle', icon: PlusCircle, tab: 'bul', query: { bolum: 'elle' } },
       { key: 'gecmis', label: 'Arama geçmişi', desc: 'Daha önce yaptığın aramalar ve sonuçları', icon: History, tab: 'bul', query: { bolum: 'gecmis' } },
     ],
@@ -92,7 +97,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
 ];
 
 /** Sol paneldeki sabit kısayollar. */
-export const PINNED: string[] = ['ozet', 'bul', 'isletmeler', 'pano', 'takip', 'talepler', 'ayarlar'];
+export const PINNED: string[] = ['ozet', 'bugun', 'bul', 'isletmeler', 'pano', 'takip', 'talepler', 'ayarlar'];
 
 export const ALL_TOOLS: Tool[] = TOOL_GROUPS.flatMap((g) => g.tools);
 

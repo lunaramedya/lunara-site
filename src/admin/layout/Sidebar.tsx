@@ -12,6 +12,7 @@ type Props = {
   onLogout: () => void;
   placesReady: boolean | null;
   followUps: number;
+  demoAlerts?: number;
 };
 
 function LogoMark({ size = 40 }: { size?: number }) {
@@ -173,7 +174,7 @@ function StatusChip({ placesReady, collapsed, onSelect }: { placesReady: boolean
   );
 }
 
-export function Sidebar({ activeKey, collapsed, onToggleCollapsed, onSelect, onLogout, placesReady, followUps }: Props) {
+export function Sidebar({ activeKey, collapsed, onToggleCollapsed, onSelect, onLogout, placesReady, followUps, demoAlerts }: Props) {
   const [allOpen, setAllOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -250,7 +251,7 @@ export function Sidebar({ activeKey, collapsed, onToggleCollapsed, onSelect, onL
           </button>
           {!collapsed ? <p className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]/80">Kısayollar</p> : <div className="h-2" />}
           {pinned.map((t) => (
-            <ToolLink key={t.key} tool={t} active={activeKey === t.key} collapsed={collapsed} onSelect={pick} badge={t.key === 'takip' ? followUps : undefined} />
+            <ToolLink key={t.key} tool={t} active={activeKey === t.key} collapsed={collapsed} onSelect={pick} badge={t.key === 'takip' ? followUps : t.key === 'ozet' ? demoAlerts : undefined} />
           ))}
         </nav>
 

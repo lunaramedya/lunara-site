@@ -3,6 +3,7 @@ import type { Status } from '../AdminApp';
 import { go } from '../AdminApp';
 import { CHANNEL_LABELS, STAGE_LABELS, api, dateTr, tl } from '../api';
 import { Badge, Card, Empty, Notice } from '../ui';
+import { DemoAlertsCard, ReportCard } from './Insights';
 
 type DashboardData = {
   dailyTarget: number;
@@ -25,6 +26,9 @@ const ACTIVITY_LABELS: Record<string, string> = {
   instagram: 'Instagram verisi alındı',
   demo: 'Demo hazırlandı',
   taslak: 'Mesaj taslağı hazırlandı',
+  demo_acildi: 'Demo açıldı',
+  birlestirildi: 'Kopya kayıtla birleştirildi',
+  geri_alindi: 'İşlem geri alındı',
   gonderildi: 'Gönderildi olarak işaretlendi',
   sonuc: 'Sonuç girildi',
   ret: 'İletişim istemedi',
@@ -66,6 +70,7 @@ export function Dashboard({ status, onAuthError }: { status: Status | null; onAu
 
   return (
     <div className="space-y-5">
+      <DemoAlertsCard onAuthError={onAuthError} />
       {data.complianceGaps.length ? (
         <Notice tone="warn">
           Ticari e-posta için eksik bilgiler: {data.complianceGaps.join(', ')}. Şirket kurulunca Ayarlar’dan doldurun; o zamana kadar e-posta taslakları uyarıyla hazırlanır.
@@ -201,6 +206,8 @@ export function Dashboard({ status, onAuthError }: { status: Status | null; onAu
           <Empty>Gönderilen mesajlara sonuç girdikçe burada kanal başarısı çıkar.</Empty>
         )}
       </Card>
+
+      <ReportCard onAuthError={onAuthError} />
 
       <Card title="Son hareketler">
         {data.recent.length ? (

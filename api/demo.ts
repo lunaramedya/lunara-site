@@ -1,7 +1,7 @@
 // Herkese açık demo sayfası: /d/<token> ve fotoğrafları /d/<token>/foto/<n>
 // Token tahmin edilemez; sayfa arama motorlarına kapalıdır.
 import { runQuery as dbQuery } from '../server/db.js';
-import { getQuery, sendHtml, type ApiRequest, type ApiResponse } from '../server/http.js';
+import { getHeader, getQuery, sendHtml, type ApiRequest, type ApiResponse } from '../server/http.js';
 import { defaultDemoConfig, renderDemoHtml, type DemoConfig } from '../server/hunter/demo.js';
 import { imageSize, isSafeSvg, type DemoAssets } from '../server/hunter/assets.js';
 import { fetchPlacePhoto, type PlaceDetails } from '../server/hunter/places.js';
@@ -149,7 +149,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       types: b.types ?? [],
     });
     if (q.get('onizleme') !== '1') {
-      await recordDemoView(process.env, token).catch(() => undefined);
+      await recordDemoView(process.env, token, String(getHeader(req, 'user-agent') ?? '')).catch(() => undefined);
     }
     sendHtml(res, 200, html, {
       'Cache-Control': 'private, no-store',

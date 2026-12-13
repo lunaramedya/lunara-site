@@ -10,6 +10,7 @@ import { Pipeline } from './views/Pipeline';
 import { InboxView } from './views/InboxView';
 import { SettingsView } from './views/SettingsView';
 import { Suppression } from './views/Suppression';
+import { Today } from './views/Today';
 
 export type Status = {
   config: { places: boolean; instagram: boolean; ai: boolean; passwordHashed: boolean };
@@ -85,6 +86,7 @@ export default function AdminApp() {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [followUps, setFollowUps] = useState(0);
+  const [demoAlerts, setDemoAlerts] = useState(0);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSE_KEY) === '1';
@@ -131,6 +133,10 @@ export default function AdminApp() {
     api
       .get<{ total: number }>('list', { followUp: 'bugun', limit: 1, offset: 0 })
       .then((r) => setFollowUps(r.total ?? 0))
+      .catch(() => undefined);
+    api
+      .get<{ items: unknown[] }>('demoAlerts')
+      .then((r) => setDemoAlerts(r.items?.length ?? 0))
       .catch(() => undefined);
   }, [authed, route.tab]);
 
@@ -210,6 +216,7 @@ export default function AdminApp() {
         onLogout={() => void doLogout()}
         placesReady={status ? status.config.places : null}
         followUps={followUps}
+        demoAlerts={demoAlerts}
       />
       <div className={collapsed ? 'lg:pl-[76px]' : 'lg:pl-[264px]'}>
         <main className="relative mx-auto max-w-[1400px] space-y-5 px-4 py-6 lg:px-8 lg:py-8">
@@ -226,6 +233,7 @@ export default function AdminApp() {
             </Notice>
           ) : null}
           {route.tab === 'ozet' ? <Dashboard status={status} onAuthError={onAuthError} /> : null}
+          {route.tab === 'bugun' ? <Today onAuthError={onAuthError} /> : null}
           {route.tab === 'bul' ? <Finder status={status} onAuthError={onAuthError} onChanged={refreshStatus} /> : null}
           {route.tab === 'isletmeler' ? <Businesses key={queryKey} status={status} openId={route.id} onAuthError={onAuthError} /> : null}
           {route.tab === 'pano' ? <Pipeline onAuthError={onAuthError} /> : null}

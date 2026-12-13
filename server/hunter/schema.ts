@@ -121,6 +121,20 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS idx_hunter_stage_changes_batch ON hunter_stage_changes (batch_id)`,
   `CREATE INDEX IF NOT EXISTS idx_hunter_stage_changes_created ON hunter_stage_changes (created_at DESC)`,
   `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS demo_assets JSONB`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS demo_alert_at TIMESTAMPTZ`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS demo_alert_seen BOOLEAN NOT NULL DEFAULT true`,
+  `ALTER TABLE hunter_businesses ADD COLUMN IF NOT EXISTS merged_into BIGINT`,
+  `CREATE INDEX IF NOT EXISTS idx_hunter_businesses_merged ON hunter_businesses (merged_into)`,
+  `CREATE TABLE IF NOT EXISTS hunter_merges (
+    id BIGSERIAL PRIMARY KEY,
+    keep_id BIGINT NOT NULL REFERENCES hunter_businesses(id) ON DELETE CASCADE,
+    drop_id BIGINT NOT NULL REFERENCES hunter_businesses(id) ON DELETE CASCADE,
+    keep_before JSONB NOT NULL,
+    moved JSONB NOT NULL,
+    auto BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    undone_at TIMESTAMPTZ
+  )`,
   `CREATE TABLE IF NOT EXISTS hunter_usage (
     day DATE NOT NULL,
     kind TEXT NOT NULL,
