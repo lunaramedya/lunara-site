@@ -5,7 +5,7 @@ import { runQuery as dbQuery } from '../../server/db.js';
 import { getHeader, getQuery, readBody, type ApiRequest, type ApiResponse } from '../../server/http.js';
 import { actions, prepare } from '../../server/hunter/service.js';
 
-const GET_ACTIONS = new Set(['status', 'list', 'get', 'dashboard', 'suppressionList', 'searches', 'exportCsv', 'inbox']);
+const GET_ACTIONS = new Set(['status', 'list', 'get', 'dashboard', 'suppressionList', 'searches', 'exportCsv', 'inbox', 'overture']);
 const POST_ACTIONS = new Set([
   'saveSettings',
   'search',
@@ -19,6 +19,8 @@ const POST_ACTIONS = new Set([
   'outreachUpdate',
   'suppress',
   'remove',
+  'overtureStart',
+  'overtureStep',
 ]);
 
 const runQuery = (env: Record<string, string | undefined>, sql: string, values: unknown[] = []) => dbQuery(env, sql, values) as Promise<Record<string, any>[]>;

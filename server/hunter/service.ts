@@ -8,6 +8,7 @@ import { buildDraft, isAiConfigured } from './messages.js';
 import { getPlaceDetails, isPlacesConfigured, searchPlaces, type PlaceDetails, type PlaceResult } from './places.js';
 import { countUsage, ensureHunterSchema } from './schema.js';
 import { searchOsm, type OsmPlace } from './osm.js';
+import { overtureStatus, searchOverture, startOvertureImport, stepOvertureImport, type OverturePlace } from './overture.js';
 import { placesLeft, placesQuotaStatus, QuotaExceededError } from './quota.js';
 import { scoreBusiness } from './score.js';
 import { complianceGaps, getHunterSettings, saveHunterSettings, type HunterSettings } from './settings.js';
@@ -89,7 +90,7 @@ async function rescore(env: EnvSource, id: number, settings?: HunterSettings) {
   const b = await getBusiness(env, id);
   const { score, reasons } = scoreBusiness({
     website: b.website,
-    websiteKnown: b.source !== 'osm' || Boolean(b.website),
+    websiteKnown: (b.source !== 'osm' && b.source !== 'overture') || Boolean(b.website),
     rating: b.rating === null ? null : Number(b.rating),
     reviewCount: b.review_count,
     businessStatus: b.business_status,
@@ -113,9 +114,9 @@ async function rescore(env: EnvSource, id: number, settings?: HunterSettings) {
   );
 }
 
-const isGooglePlaceId = (placeId: unknown) => typeof placeId === 'string' && placeId.length > 0 && !placeId.startsWith('osm:');
+const isGooglePlaceId = (placeId: unknown) => typeof placeId === 'string' && placeId.length > 0 && !placeId.startsWith('osm:') && !placeId.startsWith('ovt:');
 
-async function upsertPlace(env: EnvSource, p: PlaceResult | OsmPlace, searchId: number | null) {
+async function upsertPlace(env: EnvSource, p: PlaceResult | OsmPlace | OverturePlace, searchId: number | null) {
   const source = 'source' in p ? p.source : 'google_places';
   const extra = 'source' in p ? p : null;
   const rows = await runQuery(
@@ -162,6 +163,22 @@ export const actions = {
     };
   },
 
+  async overture(env: EnvSource) {
+    return { overture: await overtureStatus(env) };
+  },
+
+  async overtureStart(env: EnvSource, body: Row) {
+    const result = await startOvertureImport(env, body.bbox);
+    await logActivity(env, null, 'overture_aktarim', { release: result.release, adim: result.steps });
+    return result;
+  },
+
+  async overtureStep(env: EnvSource, body: Row) {
+    const importId = asInt(body.importId, 0) ?? 0;
+    if (!importId) throw new Error('İçe aktarma numarası eksik');
+    return stepOvertureImport(env, importId);
+  },
+
   async saveSettings(env: EnvSource, body: Row) {
     const settings = await saveHunterSettings(env, body.settings);
     await logActivity(env, null, 'ayarlar', null);
@@ -173,49 +190,63 @@ export const actions = {
     const query = str(body.query, 200);
     if (!query) throw new Error('Arama metni zorunlu (örn. "Beşiktaş kuaför").');
     const pages = Math.min(Math.max(asInt(body.pages, 1) ?? 1, 1), 3);
-    await countUsage(env, 'places_arama', pages, settings.discovery.dailyPlacesLimit);
     const lat = typeof body.lat === 'number' ? body.lat : settings.discovery.defaultCenter.lat;
     const lng = typeof body.lng === 'number' ? body.lng : settings.discovery.defaultCenter.lng;
     const radiusM = asInt(body.radiusM, settings.discovery.defaultRadiusM) ?? settings.discovery.defaultRadiusM;
-    // Kaynak: "google" (aylık ücretsiz kota içinde), "osm" (tamamen ücretsiz) ya da "otomatik".
-    const wanted = body.source === 'google' || body.source === 'osm' ? body.source : 'otomatik';
-    let source: 'google' | 'osm' = 'osm';
+    // Kaynak: "overture" (içe aktarılmış ücretsiz veri), "google" (aylık ücretsiz kota içinde),
+    // "osm" (tamamen ücretsiz, canlı sorgu) ya da "otomatik" (önce Overture, sonra Google kotası, sonra OSM).
+    const wanted = body.source === 'google' || body.source === 'osm' || body.source === 'overture' ? body.source : 'otomatik';
+    let source: 'google' | 'osm' | 'overture' = 'osm';
     let note: string | null = null;
-    if (wanted !== 'osm') {
-      if (!isPlacesConfigured(env)) {
-        if (wanted === 'google') throw new Error('Google anahtarı tanımlı değil. Ücretsiz OpenStreetMap kaynağını seçebilirsiniz.');
-        note = 'Google anahtarı tanımlı olmadığı için ücretsiz OpenStreetMap kullanıldı.';
-      } else if ((await placesLeft(env, 'text_search_enterprise')) <= 0) {
-        if (wanted === 'google') throw new QuotaExceededError('text_search_enterprise', 0);
-        note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
-      } else {
-        source = 'google';
+    let results: (PlaceResult | OsmPlace | OverturePlace)[] = [];
+    const limit = pages * 20;
+    if (wanted === 'overture' || wanted === 'otomatik') {
+      const ovt = await overtureStatus(env);
+      if (ovt.total > 0) {
+        results = (await searchOverture(env, { query: str(body.sector, 120) ?? query, lat, lng, radiusM, limit })).results;
+        source = 'overture';
+        if (!results.length && wanted === 'otomatik') note = 'İçe aktarılan Overture verisinde sonuç çıkmadı; diğer kaynaklar denendi.';
+      } else if (wanted === 'overture') {
+        throw new Error('Overture verisi henüz içe aktarılmadı. Önce "Ücretsiz veriyi içe aktar" düğmesine basın.');
       }
     }
-    let results: (PlaceResult | OsmPlace)[];
-    if (source === 'google') {
-      await countUsage(env, 'places_arama', pages, settings.discovery.dailyPlacesLimit);
-      try {
-        const r = await searchPlaces(env, { query, lat, lng, radiusM, pages });
-        results = r.results;
-        if (r.capped) note = 'Aylık ücretsiz Google kotası arama sırasında doldu; kalan sayfalar çekilmedi.';
-      } catch (err) {
-        if (!(err instanceof QuotaExceededError) || wanted === 'google') throw err;
-        source = 'osm';
-        note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
-        results = (await searchOsm(env, { query, lat, lng, radiusM, limit: pages * 20 })).results;
+    if (!(source === 'overture' && (results.length || wanted === 'overture'))) {
+      source = 'osm';
+      if (wanted === 'google' || wanted === 'otomatik') {
+        if (!isPlacesConfigured(env)) {
+          if (wanted === 'google') throw new Error('Google anahtarı tanımlı değil. Ücretsiz Overture ya da OpenStreetMap kaynağını seçebilirsiniz.');
+          note = note ?? 'Google anahtarı tanımlı olmadığı için ücretsiz OpenStreetMap kullanıldı.';
+        } else if ((await placesLeft(env, 'text_search_enterprise')) <= 0) {
+          if (wanted === 'google') throw new QuotaExceededError('text_search_enterprise', 0);
+          note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
+        } else {
+          source = 'google';
+        }
       }
-    } else {
-      results = (await searchOsm(env, { query, lat, lng, radiusM, limit: pages * 20 })).results;
+      if (source === 'google') {
+        await countUsage(env, 'places_arama', pages, settings.discovery.dailyPlacesLimit);
+        try {
+          const r = await searchPlaces(env, { query, lat, lng, radiusM, pages });
+          results = r.results;
+          if (r.capped) note = 'Aylık ücretsiz Google kotası arama sırasında doldu; kalan sayfalar çekilmedi.';
+        } catch (err) {
+          if (!(err instanceof QuotaExceededError) || wanted === 'google') throw err;
+          source = 'osm';
+          note = 'Bu ayın ücretsiz Google kotası doldu; ücret çıkmaması için OpenStreetMap kullanıldı.';
+        }
+      }
+      if (source === 'osm') {
+        results = (await searchOsm(env, { query, lat, lng, radiusM, limit })).results;
+      }
     }
     const areaLabel = str(body.area, 80);
-    if (source === 'osm' && areaLabel) {
+    if (source !== 'google' && areaLabel) {
       results = results.map((p) => (p.district ? p : { ...p, district: areaLabel }));
     }
     const searchRows = await runQuery(
       env,
       'INSERT INTO hunter_searches (query, area, center_lat, center_lng, radius_m, found) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-      [source === 'osm' ? `${query} (OSM)` : query, str(body.area, 120), lat, lng, radiusM, results.length],
+      [source === 'osm' ? `${query} (OSM)` : source === 'overture' ? `${query} (Overture)` : query, str(body.area, 120), lat, lng, radiusM, results.length],
     );
     const searchId = Number(searchRows[0].id);
     let added = 0;

@@ -32,7 +32,7 @@ export function scoreBusiness(input: ScoreInput) {
 
   if (!input.website && input.websiteKnown === false) {
     opportunity += 15;
-    reasons.push({ label: 'Web sitesi bilinmiyor (OpenStreetMap kaydında yok, elle kontrol edin)', points: 15, kind: 'bilgi' });
+    reasons.push({ label: 'Web sitesi bilinmiyor (ücretsiz veri kaynağında yok, elle kontrol edin)', points: 15, kind: 'bilgi' });
   } else if (!input.website) {
     opportunity += 45;
     reasons.push({ label: 'Web sitesi yok', points: 45, kind: 'firsat' });

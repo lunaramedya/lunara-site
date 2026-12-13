@@ -6,7 +6,124 @@ import { Btn, Card, Empty, Field, Notice, Select, TextInput } from '../ui';
 
 const PRESETS = ['kuaför', 'berber', 'güzellik salonu', 'tırnak stüdyosu', 'kafe', 'restoran', 'diş kliniği', 'veteriner', 'pilates stüdyosu', 'spor salonu', 'emlak ofisi', 'butik', 'çiçekçi', 'oto servis', 'eğitim kursu'];
 
-type Source = 'otomatik' | 'google' | 'osm';
+type Source = 'otomatik' | 'overture' | 'google' | 'osm';
+type ResultSource = 'google' | 'osm' | 'overture';
+const SOURCE_NAME: Record<ResultSource, string> = { google: 'Google', osm: 'OpenStreetMap', overture: 'Overture' };
+
+type OvertureInfo = {
+  total: number;
+  withPhone: number;
+  withWebsite: number;
+  withInstagram: number;
+  release: string | null;
+  lastImport: { id: number; release: string; done: number; steps: number; rows_added: number; status: string; error: string | null; updated_at: string } | null;
+  attribution: string;
+};
+
+const nf = new Intl.NumberFormat('tr-TR');
+
+function OvertureCard({ onAuthError, onLoaded }: { onAuthError: (e: unknown) => void; onLoaded: (total: number) => void }) {
+  const [info, setInfo] = useState<OvertureInfo | null>(null);
+  const [progress, setProgress] = useState<{ done: number; steps: number; added: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = () =>
+    api
+      .get<{ overture: OvertureInfo }>('overture')
+      .then((r) => {
+        setInfo(r.overture);
+        onLoaded(r.overture.total);
+      })
+      .catch(onAuthError);
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const runSteps = async (importId: number) => {
+    for (let guard = 0; guard < 80; guard += 1) {
+      let step: { done: number; steps: number; added: number; finished: boolean };
+      try {
+        step = await api.post('overtureStep', { importId });
+      } catch {
+        // Ağ ya da süre hatasında bir kez daha dene; aynı adım tekrar okunur, kayıtlar çift yazılmaz.
+        await new Promise((r) => setTimeout(r, 1500));
+        step = await api.post('overtureStep', { importId });
+      }
+      setProgress({ done: step.done, steps: step.steps, added: step.added });
+      if (step.finished) break;
+    }
+  };
+
+  const start = async (resume?: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (resume) {
+        await runSteps(resume);
+      } else {
+        setProgress({ done: 0, steps: 0, added: 0 });
+        const r = await api.post<{ importId: number; steps: number }>('overtureStart', {});
+        setProgress({ done: 0, steps: r.steps, added: 0 });
+        await runSteps(r.importId);
+      }
+      await load();
+    } catch (err) {
+      onAuthError(err);
+      setError(err instanceof Error ? err.message : 'İçe aktarma başarısız');
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const last = info?.lastImport;
+  const unfinished = last && last.status === 'calisiyor' && last.done < last.steps ? last : null;
+  return (
+    <Card id="bolum-overture" title="Ücretsiz işletme verisi (Overture)">
+      {info ? (
+        info.total ? (
+          <div className="text-sm">
+            <div className="text-2xl font-semibold">{nf.format(info.total)} işletme</div>
+            <div className="mt-1 text-xs text-[var(--color-muted)]">
+              {nf.format(info.withPhone)} telefonlu · {nf.format(info.withWebsite)} web siteli · {nf.format(info.withInstagram)} Instagram’lı · sürüm {info.release}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm">Henüz veri yok. Beşiktaş ve çevresindeki işletmeleri bir kez içe aktarınca aramalar bu veriden, ücretsiz ve anahtarsız yapılır.</p>
+        )
+      ) : (
+        <p className="text-sm text-[var(--color-muted)]">Yükleniyor…</p>
+      )}
+      {progress && busy ? (
+        <div className="mt-3">
+          <div className="flex justify-between text-xs">
+            <span>{progress.steps ? `Bölüm ${progress.done} / ${progress.steps}` : 'Veri dosyası bulunuyor…'}</span>
+            <span className="text-[var(--color-muted)]">{nf.format(progress.added)} yeni kayıt</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/8">
+            <div className="h-full bg-[var(--color-accent,#8be4ff)]" style={{ width: `${progress.steps ? Math.round((progress.done / progress.steps) * 100) : 5}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-[var(--color-muted)]">Sayfayı kapatmayın; birkaç dakika sürebilir.</p>
+        </div>
+      ) : null}
+      {error ? <div className="mt-3"><Notice tone="bad">{error}</Notice></div> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {unfinished && !busy ? (
+          <Btn small tone="primary" onClick={() => start(unfinished.id)}>
+            Yarım kalanı sürdür ({unfinished.done}/{unfinished.steps})
+          </Btn>
+        ) : null}
+        <Btn small tone={info?.total || unfinished ? 'outline' : 'primary'} disabled={busy} onClick={() => start()}>
+          {busy ? 'İçe aktarılıyor…' : info?.total ? 'Veriyi güncelle' : 'Ücretsiz veriyi içe aktar'}
+        </Btn>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted)]">{info?.attribution ?? ''} Veri ayda bir yenilenir; güncellemek ücretsizdir.</p>
+    </Card>
+  );
+}
 
 export function QuotaMeter({ quota }: { quota?: QuotaStatus }) {
   if (!quota) return null;
@@ -46,7 +163,8 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
   const [source, setSource] = useState<Source>('otomatik');
   const [radius, setRadius] = useState(status?.settings.discovery.defaultRadiusM ?? 2500);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ found: number; added: number; source?: 'google' | 'osm'; note?: string | null } | null>(null);
+  const [result, setResult] = useState<{ found: number; added: number; source?: ResultSource; note?: string | null } | null>(null);
+  const [overtureTotal, setOvertureTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<SearchRow[]>([]);
   const [manual, setManual] = useState({ name: '', category: '', district: '', phone: '', website: '', instagram: '', email: '', address: '' });
@@ -67,8 +185,9 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
     setError(null);
     setResult(null);
     try {
-      const r = await api.post<{ found: number; added: number; source: 'google' | 'osm'; note: string | null }>('search', {
+      const r = await api.post<{ found: number; added: number; source: ResultSource; note: string | null }>('search', {
         query: `${sector} ${area}`.trim(),
+        sector,
         area,
         pages,
         radiusM: radius,
@@ -87,7 +206,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
 
   const places = status?.config.places ?? false;
   const searchLeft = status?.quota?.skus.find((q) => q.sku === 'text_search_enterprise')?.left ?? 0;
-  const canSearch = source === 'osm' || source === 'otomatik' || (places && searchLeft > 0);
+  const canSearch = source === 'osm' || source === 'otomatik' || (source === 'overture' && overtureTotal > 0) || (places && searchLeft > 0);
 
   return (
     <div className="grid gap-5 lg:grid-cols-3">
@@ -112,9 +231,12 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
                 <option value={3}>60 işletme (3 sayfa)</option>
               </Select>
             </Field>
-            <Field label="Kaynak" hint="Otomatik: Google ücretsiz kotası varsa Google, yoksa OpenStreetMap. İkisi de ücret çıkarmaz.">
+            <Field label="Kaynak" hint="Otomatik: önce içe aktarılan Overture verisi, sonuç yoksa Google’ın ücretsiz kotası, o da yoksa OpenStreetMap. Hiçbiri ücret çıkarmaz.">
               <Select value={source} onChange={(e) => setSource(e.target.value as Source)}>
                 <option value="otomatik">Otomatik (önerilen)</option>
+                <option value="overture" disabled={!overtureTotal}>
+                  Overture {overtureTotal ? `(${nf.format(overtureTotal)} işletme, sınırsız)` : '(önce veriyi içe aktarın)'}
+                </option>
                 <option value="google" disabled={!places || searchLeft <= 0}>
                   Google Haritalar {places ? `(bu ay ${searchLeft} sayfa kaldı)` : '(anahtar yok)'}
                 </option>
@@ -136,13 +258,13 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
             <Btn tone="primary" disabled={!canSearch || busy || !sector.trim()} onClick={runSearch}>
               {busy ? 'Aranıyor…' : `“${sector} ${area}” ara`}
             </Btn>
-            {!places && source !== 'osm' ? <span className="text-xs text-[var(--color-muted)]">Google anahtarı yok; arama OpenStreetMap ile yapılır.</span> : null}
+            {!places && source === 'otomatik' && !overtureTotal ? <span className="text-xs text-[var(--color-muted)]">Google anahtarı yok; arama OpenStreetMap ile yapılır.</span> : null}
           </div>
           {error ? <div className="mt-3"><Notice tone="bad">{error}</Notice></div> : null}
           {result ? (
             <div className="mt-3">
               <Notice tone="good">
-                {result.found} işletme bulundu ({result.source === 'osm' ? 'OpenStreetMap' : 'Google'}), {result.added} tanesi yeni eklendi.{' '}
+                {result.found} işletme bulundu ({SOURCE_NAME[result.source ?? 'google']}), {result.added} tanesi yeni eklendi.{' '}
                 {result.note ? <span className="block text-xs opacity-80">{result.note}</span> : null}
                 <button className="underline" onClick={() => go('isletmeler')}>
                   Listeye git
@@ -151,7 +273,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
             </div>
           ) : null}
           <p className="mt-4 text-xs leading-relaxed text-[var(--color-muted)]">
-            Google araması resmi Places API ile yapılır ve aylık ücretsiz kotanın altında kalacak şekilde kesin sınırlıdır. OpenStreetMap verisi ücretsizdir (© OpenStreetMap katkıcıları); telefon ve web sitesi bilgisi orada daha seyrek olabilir, web sitesi yoksa elle kontrol edin.
+            Overture ve OpenStreetMap verisi ücretsizdir. Google araması resmi Places API ile yapılır ve aylık ücretsiz kotanın altında kalacak şekilde kesin sınırlıdır. Ücretsiz kaynaklarda web sitesi bilgisi eksik olabilir; web sitesi görünmüyorsa elle kontrol edin. OpenStreetMap: © OpenStreetMap katkıcıları (ODbL).
           </p>
         </Card>
 
@@ -194,6 +316,7 @@ export function Finder({ status, onAuthError, onChanged }: { status: Status | nu
       </div>
 
       <div className="space-y-5">
+      <OvertureCard onAuthError={onAuthError} onLoaded={setOvertureTotal} />
       <Card id="bolum-kota" title="Bu ayki ücretsiz Google kotası">
         <QuotaMeter quota={status?.quota} />
       </Card>

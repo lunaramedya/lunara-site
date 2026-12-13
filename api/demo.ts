@@ -86,6 +86,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       instagram: b.instagram,
       lat: b.lat,
       lng: b.lng,
+      source: b.source,
     };
     const config = (b.demo_config ?? defaultDemoConfig(business, b.types ?? [])) as DemoConfig;
     const html = renderDemoHtml({

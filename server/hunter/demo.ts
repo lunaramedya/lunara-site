@@ -26,6 +26,7 @@ export type DemoBusiness = {
   instagram: string | null;
   lat: number | null;
   lng: number | null;
+  source?: string | null;
 };
 
 const FAMILY_DEFAULTS: Record<DemoFamily, { primary: string; accent: string; services: string[]; verb: string }> = {
@@ -80,6 +81,13 @@ function waNumber(phone: string | null) {
   if (digits.startsWith('0')) digits = `9${digits}`;
   if (!digits.startsWith('90')) digits = `90${digits}`;
   return /^905\d{9}$/.test(digits) ? digits : null; // yalnızca cep numarası WhatsApp olabilir
+}
+
+function dataNote(source: string | null | undefined) {
+  if (source === 'overture') return 'İşletme bilgileri herkese açık Overture Maps verisinden alınmıştır (overturemaps.org; CDLA Permissive 2.0 / Apache 2.0).';
+  if (source === 'osm') return 'İşletme bilgileri OpenStreetMap’ten alınmıştır (© OpenStreetMap katkıcıları, ODbL).';
+  if (source === 'manuel') return '';
+  return 'İşletme bilgileri, fotoğraflar ve yorumlar Google Haritalar’dan alınmıştır.';
 }
 
 export function renderDemoHtml(input: {
@@ -196,7 +204,7 @@ ${details?.hours?.length ? `<p><b>Çalışma saatleri</b></p><ul class="hours">$
 ${mapsHref ? `<p><a href="${e(mapsHref)}" target="_blank" rel="noopener">Google Haritalar’da aç</a></p>` : ''}</div></div></div></section>
 <section id="lunara"><div class="wrap"><div class="lunara"><div><b style="font-size:20px">Bu tasarım ${e(b.name)} için hazırlandı.</b><br><span style="opacity:.8">Renkleri, yazıları ve fotoğrafları birlikte değiştirip birkaç gün içinde yayına alabiliriz.</span></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn alt" href="https://wa.me/${e(waNumber(agency.phone) ?? '')}?text=${encodeURIComponent(`Merhaba, ${b.name} için hazırladığınız taslağı gördüm.`)}" target="_blank" rel="noopener">WhatsApp’tan yazın</a><a class="btn alt" href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a></div></div></div></section>
-<footer><div class="wrap">© ${new Date().getFullYear()} ${e(b.name)} · Tasarım önizlemesi: <a href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a>. İşletme bilgileri, fotoğraflar ve yorumlar Google Haritalar’dan alınmıştır.</div></footer>
+<footer><div class="wrap">© ${new Date().getFullYear()} ${e(b.name)} · Tasarım önizlemesi: <a href="${e(agencyHref)}" target="_blank" rel="noopener">${e(agency.brandName)}</a>. ${dataNote(b.source)}</div></footer>
 ${wa ? `<a class="btn float" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>` : ''}
 </body></html>`;
 }

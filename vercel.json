@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/admin/hunter.ts": {
+      "maxDuration": 60
+    }
+  },
   "rewrites": [
     {
       "source": "/d/:token/foto/:photo",
